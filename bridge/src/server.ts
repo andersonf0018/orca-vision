@@ -31,7 +31,11 @@ let SENDER = env.ORCA_SENDER_HANDLE ?? ''
 const BORROWED = !!SENDER // a handle the user pointed us at may be an agent's: never take its mail
 let hasSender = !!(SENDER || env.ORCA_TERMINAL_HANDLE)
 const TTS = env.ORCA_VISION_TTS === 'say' && process.platform === 'darwin'
-const CONFIRM = env.ORCA_VISION_CONFIRM !== 'off'
+// smart (default): read back and wait for "confirm" only when the bot's name could be another
+// bot's, or the message goes to every bot. on: always. off: never.
+const CONFIRM: 'smart' | 'always' | 'off' = env.ORCA_VISION_CONFIRM === 'off' ? 'off' : env.ORCA_VISION_CONFIRM === 'on' ? 'always' : 'smart'
+// After talking to a bot, a sentence with no bot name goes to the same bot for this long.
+const FOLLOWUP_MS = Number(env.ORCA_VISION_FOLLOWUP ?? 90) * 1000
 const CONFIRM_TTL_MS = 60_000
 const MAX_SPOKEN = Number(env.ORCA_VISION_MAX_SPOKEN ?? 450)
 const langKey = (tag: string) => { const k = tag.slice(0, 2).toLowerCase(); return k in locales ? k : undefined }
@@ -160,13 +164,14 @@ async function needsYou(): Promise<string> {
 type Pending = { targets: Bot[]; body: string; type: MsgType; at: number }
 let pending: Pending | null = null
 let awaitingTarget: { body: string; type: MsgType; at: number } | null = null
+let talkingTo: { id: string; at: number } | null = null // the bot of the current conversation
 let lastReply = ''
 
 async function dispatch(p: Pending): Promise<string> {
   const ok: Bot[] = [], bad: string[] = []
   for (const bot of p.targets) {
     const r = await sendToBot(bot, p.body, p.type)
-    if (r.ok) ok.push(bot); else { bad.push(`${spoken(bot)} (${r.error?.code ?? 'error'})`); log(`send to ${bot.name} failed: ${r.raw.slice(0, 300)}`) }
+    if (r.ok) { ok.push(bot); if (p.targets.length === 1) talkingTo = { id: bot.id, at: Date.now() } } else { bad.push(`${spoken(bot)} (${r.error?.code ?? 'error'})`); log(`send to ${bot.name} failed: ${r.raw.slice(0, 300)}`) }
   }
   return [ok.length ? L.t.sent(names(ok)) : '', bad.length ? L.t.failed(join2(bad, L.t.and)) : ''].filter(Boolean).join(' ')
 }
@@ -180,7 +185,10 @@ export async function handleUtterance(spoken_: string, saveImage?: () => string,
   if (!bots.length && !(await refreshBots())) return L.t.noOrca
 
   let intent = parse(text, !!pending, bots, L)
-  if (awaitingTarget && intent.kind === 'target_only') intent = { kind: 'send', targets: intent.targets, body: awaitingTarget.body, type: awaitingTarget.type }
+  if (awaitingTarget && intent.kind === 'target_only') intent = { kind: 'send', targets: intent.targets, body: awaitingTarget.body, type: awaitingTarget.type, sure: intent.sure }
+  // A follow-up: no name, but we were just talking to a bot.
+  const current = talkingTo && now - talkingTo.at < FOLLOWUP_MS ? bots.find(b => b.id === talkingTo!.id && !b.paused) : undefined
+  if (intent.kind === 'need_target' && current) intent = { kind: 'send', targets: [current], body: intent.body, type: intent.type, sure: true }
   const options = () => join2([...bots.map(spoken), L.all[0]], L.t.or)
 
   switch (intent.kind) {
@@ -190,7 +198,8 @@ export async function handleUtterance(spoken_: string, saveImage?: () => string,
     case 'list': await refreshBots(); return L.t.bots(bots.map(b => spoken(b) + (b.paused ? ` ${L.t.paused}` : '')).join(', '))
     case 'status': return (await Promise.all(intent.targets.map(statusOf))).join(' ')
     case 'needs': return needsYou()
-    case 'cancel': pending = null; awaitingTarget = null; return L.t.cancelled
+    case 'cancel': pending = null; awaitingTarget = null; talkingTo = null; return L.t.cancelled
+    case 'stray_confirm': return L.t.nothingPending
     case 'confirm': { const p = pending!; pending = null; return dryRun ? `[dry-run] -> ${names(p.targets)}` : dispatch(p) }
     case 'target_only': return L.t.whatToSay(names(intent.targets))
     case 'need_target': awaitingTarget = { body: intent.body, type: intent.type, at: now }; return L.t.whichBot(options())
@@ -201,7 +210,8 @@ export async function handleUtterance(spoken_: string, saveImage?: () => string,
       const body = saveImage && L.re.image.test(norm(intent.body)) ? `${intent.body}\n\n${L.t.image(saveImage())}` : intent.body
       const p: Pending = { targets: intent.targets, body, type: intent.type, at: now }
       if (!hasSender && !dryRun) return L.t.needSender
-      if (!CONFIRM) return dryRun ? `[dry-run] -> ${names(p.targets)}: ${p.body}` : dispatch(p)
+      const ask = CONFIRM === 'always' || (CONFIRM === 'smart' && (!intent.sure || intent.targets.length > 1))
+      if (!ask) return dryRun ? `[dry-run] -> ${names(p.targets)} (${p.type}): ${p.body}` : dispatch(p)
       pending = p
       return L.t.confirm(p.type === 'question', names(p.targets), intent.body.replace(/[.?!\s]+$/, ''))
     }
@@ -260,6 +270,7 @@ export async function handleMail(msg: Mail): Promise<string> {
   const origin = msg.thread_id ? sent.get(msg.thread_id) : undefined
   if (!origin) { log(`mail ${msg.id} is not an answer to a voice command; ignored`); return '' }
   const who = spoken(origin.bot)
+  talkingTo = { id: origin.bot.id, at: Date.now() } // its answer keeps the conversation open
   if (ENDED_UNANSWERED.test(msg.body)) { const said = await lastSaid(origin.chat); return said ? L.t.replied(who, clip(said)) : L.t.noAnswer(who) }
   if (NOT_TAKEN.test(msg.body)) return L.t.noAnswer(who)
   return L.t.replied(who, clip(msg.body))
@@ -350,5 +361,5 @@ if (import.meta.main) {
   log(`listening on ws://${ip}:${PORT}/ws   language: ${LANG} (${L.speech})${TTS ? '   voice: this Mac' : ''}`)
   log(`token: ${TOKEN}`)
   log(`bots: ${bots.map(b => `${b.name} [${b.aliases.join(' | ')}]`).join(', ') || '(none)'}`)
-  log(`voice confirmation: ${CONFIRM ? 'on' : 'OFF'}`)
+  log(`voice confirmation: ${CONFIRM === 'smart' ? 'only when the bot name is unclear, or for all bots' : CONFIRM === 'always' ? 'always' : 'OFF'}`)
 }

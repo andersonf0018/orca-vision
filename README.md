@@ -33,7 +33,7 @@
 
 ---
 
-**Orca Vision** lets you talk to your [Orca](https://github.com/stablyai/orca) bots through Meta Ray-Ban glasses, or just your iPhone. Say a bot's name and what you want. It repeats the request back, waits for you to say "confirm", hands it to the bot, and reads the bot's answer into your ear.
+**Orca Vision** lets you talk to your [Orca](https://github.com/stablyai/orca) bots through Meta Ray-Ban glasses, or just your iPhone. Say a bot's name and what you want. It hands the request to the bot and reads the bot's answer into your ear. Keep talking and it stays with the same bot.
 
 ```
 Glasses / iPhone  ──→  Orca Vision app  ──→  bridge on your Mac  ──→  orca CLI  ──→  your bots
@@ -43,7 +43,7 @@ Glasses / iPhone  ──→  Orca Vision app  ──→  bridge on your Mac  ─
 
 - **Nothing to configure per bot.** Bots are discovered from `orca bot list`.
 - **No LLM in the middle.** Routing is by bot name, with tolerance for speech-recognition slips.
-- **Confirmation by voice** before anything is sent, so a misheard name can't reach the wrong bot.
+- **Confirmation by voice only when it matters:** when the name you said could be another bot's, or the message goes to every bot.
 - **English and Portuguese** out of the box. Another language is one entry in `bridge/src/locales.ts`.
 
 > **Status: early.** The bridge was checked against a real Orca, and the app compiles, but the two have not been used together from a phone or with glasses yet. See [Known gaps](#known-gaps).
@@ -110,7 +110,7 @@ You should see something like:
 [orca-vision] listening on ws://192.168.1.20:18790/ws   language: en (en-US)
 [orca-vision] token: 3f9c...
 [orca-vision] bots: my-bot [my | my bot], other-bot [other | other bot]
-[orca-vision] voice confirmation: on
+[orca-vision] voice confirmation: only when the bot name is unclear, or for all bots
 ```
 
 Write down the **IP** (`192.168.1.20` here) and the **token**. You will type both into the phone in Part 3. Leave this terminal open.
@@ -198,7 +198,7 @@ The phone and the Mac must be on the **same Wi-Fi** (or the same [Tailscale](htt
 
 3. Tap **Test Connection**, then **Connect**, then **Done**.
 
-Now tap the microphone and say **"list bots"** ("listar bots" in Portuguese). The app should read your bots' names back. If it does, everything up to here works. Try a real request next: say a bot's name and a question, then "confirm".
+Now tap the microphone and say **"list bots"** ("listar bots" in Portuguese). The app should read your bots' names back. If it does, everything up to here works. Try a real request next: say a bot's name and a question.
 
 The app listens and speaks in your **iPhone's language** (Settings → General → Language & Region), and the bridge follows it. To use another language without changing the phone, pick it in the app: **Settings → Voice & Speech → Language**.
 
@@ -236,12 +236,14 @@ By using the Wearables Device Access Toolkit you agree to the [Meta Wearables De
 | "ask `<bot>` if the deploy passed" | "pergunta pro `<bot>` se o deploy passou" | asks the bot a question |
 | "tell `<bot>` to merge PR 12" | "fala com `<bot>` que pode fazer o merge" | hands the bot a task |
 | "all bots, stop the rounds" | "todos os bots, parem as rondas" | sends to every bot that isn't paused |
-| "confirm" / "cancel" | "confirma" / "cancela" | answers the read-back (expires after 60 s) |
+| "confirm" / "cancel" | "confirma" / "cancela" | answers a read-back (expires after 60 s); "cancel" also ends the conversation with the current bot |
 | "status" / "status of `<bot>`" | "status" / "status do `<bot>`" | what each bot last said |
 | "what needs me" | "o que precisa de mim" | items waiting for your approval |
 | "list bots", "repeat", "help" | "listar bots", "repete", "ajuda" | utilities |
 
-A sentence that ends in "?" or starts with "ask" goes as a question. Anything else goes as a handoff, meaning the bot owns the task.
+After you talk to a bot, a sentence with no bot name goes to that same bot for the next 90 seconds, so you can say "try again" or ask a follow-up without repeating the name.
+
+A sentence that ends in "?", or starts with "ask" or a question word ("what", "how", "is"...), goes as a question. Anything else goes as a handoff, meaning the bot owns the task.
 
 If you say "look", "photo" or "image", the current camera frame is saved on the Mac and its path is added to the message, so the bot can open it.
 
@@ -257,7 +259,8 @@ Set these before `bun src/server.ts`, for example `ORCA_VISION_LANG=pt bun src/s
 | `ORCA_VISION_PORT` | `18790` | port the phone connects to |
 | `ORCA_VISION_BIND` | `0.0.0.0` | set to your Tailscale IP to stay off the local network |
 | `ORCA_VISION_TOKEN` | generated in `~/.orca-vision/token` | token the phone must present |
-| `ORCA_VISION_CONFIRM` | `on` | `off` sends without the read-back |
+| `ORCA_VISION_CONFIRM` | `smart` | `smart` reads the request back and waits for "confirm" only when the bot name is unclear or the message goes to all bots; `on` always does; `off` never does |
+| `ORCA_VISION_FOLLOWUP` | `90` | seconds a conversation with a bot stays open for sentences without a name; `0` turns it off |
 | `ORCA_VISION_MAX_SPOKEN` | `450` | longest reply read aloud, in characters |
 | `ORCA_VISION_TTS` | unset | `say` makes the Mac read replies with its own voice and the app plays the audio (macOS only) |
 | `ORCA_VISION_TTS_VOICE` | a voice in the reply's language | a voice name from `say -v '?'` |

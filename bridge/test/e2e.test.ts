@@ -9,7 +9,7 @@ let proc: ReturnType<typeof Bun.spawn>
 
 beforeAll(async () => {
   proc = Bun.spawn(['bun', join(import.meta.dir, '../src/server.ts')], {
-    env: { ...process.env, ORCA_BIN: join(import.meta.dir, 'mock-orca.sh'), MOCK_DIR: dir, ORCA_VISION_HOME: dir, ORCA_VISION_PORT: String(PORT), ORCA_VISION_TOKEN: 'test-token-0123456789', ORCA_VISION_LANG: 'en', ORCA_TERMINAL_HANDLE: 't1' },
+    env: { ...process.env, ORCA_BIN: join(import.meta.dir, 'mock-orca.sh'), MOCK_DIR: dir, ORCA_VISION_HOME: dir, ORCA_VISION_PORT: String(PORT), ORCA_VISION_TOKEN: 'test-token-0123456789', ORCA_VISION_LANG: 'en', ORCA_VISION_CONFIRM: 'on', ORCA_TERMINAL_HANDLE: 't1' },
     stderr: 'ignore',
   })
   for (let i = 0; i < 40; i++) { try { await fetch(`http://127.0.0.1:${PORT}/health`); return } catch { await Bun.sleep(100) } }
@@ -98,4 +98,24 @@ test('a camera frame is saved only when the request mentions a picture', async (
   ws.send(JSON.stringify({ text: 'cancel' })); await Bun.sleep(200)
   ws.close()
   expect(got.at(-1)).toBe('Cancelled.')
+})
+
+test('by default it sends at once, follows up with the same bot, and confirms only when unsure', async () => {
+  const dir3 = mkdtempSync(join(tmpdir(), 'orca-vision-'))
+  const port = PORT + 2
+  const p3 = Bun.spawn(['bun', join(import.meta.dir, '../src/server.ts')], { env: { ...process.env, ORCA_BIN: join(import.meta.dir, 'mock-orca.sh'), MOCK_DIR: dir3, ORCA_VISION_HOME: dir3, ORCA_VISION_PORT: String(port), ORCA_VISION_TOKEN: 'test-token-0123456789', ORCA_VISION_LANG: 'en', ORCA_VISION_CONFIRM: '', ORCA_TERMINAL_HANDLE: 't1' }, stderr: 'ignore' })
+  const post = async (text: string) => (await (await fetch(`http://127.0.0.1:${port}/message`, { method: 'POST', headers: { authorization: 'Bearer test-token-0123456789' }, body: JSON.stringify({ text }) })).json() as { reply: string }).reply
+  try {
+    for (let i = 0; i < 40; i++) { try { await fetch(`http://127.0.0.1:${port}/health`); break } catch { await Bun.sleep(100) } }
+    expect(await post('acme how is the build')).toBe('Sent to acme.')          // clear name: no read-back
+    expect(await post('try again')).toBe('Sent to acme.')                      // no name: same bot
+    expect(await post('all bots stop the rounds')).toContain('Confirm?')       // everyone: always asks
+    expect(await post('cancel')).toBe('Cancelled.')
+    expect(await post('try again')).toContain('Which bot?')                    // cancel ended the conversation
+    expect(await post('yes')).toBe('Nothing to confirm.')
+    const sent = readFileSync(join(dir3, 'sent.log'), 'utf8').trim().split('\n')
+    expect(sent.length).toBe(2)
+    expect(sent[0]).toContain('--to bot:id-acme --type question')              // a question without a "?"
+    expect(sent[1]).toContain('--to bot:id-acme --type handoff')
+  } finally { p3.kill() }
 })

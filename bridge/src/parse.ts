@@ -4,11 +4,12 @@ import type { Locale } from './locales'
 export type Bot = { id: string; name: string; specialty?: string; paused?: boolean; aliases: string[] }
 export type MsgType = 'question' | 'handoff'
 export type Intent =
-  | { kind: 'send'; targets: Bot[]; body: string; type: MsgType }
+  // sure: the name was heard clearly, with no other bot it could have been
+  | { kind: 'send'; targets: Bot[]; body: string; type: MsgType; sure: boolean }
   | { kind: 'need_target'; body: string; type: MsgType }
-  | { kind: 'target_only'; targets: Bot[] }
+  | { kind: 'target_only'; targets: Bot[]; sure: boolean }
   | { kind: 'status'; targets: Bot[] }
-  | { kind: 'needs' | 'list' | 'help' | 'repeat' | 'confirm' | 'cancel' | 'empty' }
+  | { kind: 'needs' | 'list' | 'help' | 'repeat' | 'confirm' | 'cancel' | 'stray_confirm' | 'empty' }
 
 export function norm(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -36,11 +37,11 @@ function lev(a: string, b: string): number {
 // Short names must match exactly; longer ones tolerate recognition slips.
 const tolerance = (alias: string) => alias.replace(/ /g, '').length <= 3 ? 0 : alias.length <= 6 ? 1 : 2
 
-function matchBots(tokens: string[], from: number, bots: Bot[], L: Locale): { targets: Bot[]; used: number } | null {
+function matchBots(tokens: string[], from: number, bots: Bot[], L: Locale): { targets: Bot[]; used: number; sure: boolean } | null {
   if (L.all.includes(tokens[from])) {
     let j = from + 1
     while (L.allSkip.includes(tokens[j])) j++
-    return { targets: bots.filter(b => !b.paused), used: tokens[j]?.startsWith('bot') ? j + 1 - from : 1 }
+    return { targets: bots.filter(b => !b.paused), used: tokens[j]?.startsWith('bot') ? j + 1 - from : 1, sure: false }
   }
   let best: { bot: Bot; used: number; dist: number } | null = null
   for (const bot of bots) for (const alias of bot.aliases) {
@@ -49,7 +50,14 @@ function matchBots(tokens: string[], from: number, bots: Bot[], L: Locale): { ta
     const dist = lev(tokens.slice(from, from + n).join(' '), alias)
     if (dist <= tolerance(alias) && (!best || dist < best.dist || (dist === best.dist && n > best.used))) best = { bot, used: n, dist }
   }
-  return best ? { targets: [best.bot], used: best.used } : null
+  if (!best) return null
+  // Not sure when what was heard is also close to another bot's name.
+  const chosen = best.bot
+  const rival = bots.some(bot => bot !== chosen && bot.aliases.some(alias => {
+    const n = alias.split(' ').length
+    return from + n <= tokens.length && lev(tokens.slice(from, from + n).join(' '), alias) <= tolerance(alias) + 1
+  }))
+  return { targets: [chosen], used: best.used, sure: !rival }
 }
 
 export function parse(text: string, hasPending: boolean, bots: Bot[], L: Locale): Intent {
@@ -61,6 +69,10 @@ export function parse(text: string, hasPending: boolean, bots: Bot[], L: Locale)
   if (hasPending) {
     if (L.re.confirm.test(flat)) return { kind: 'confirm' }
     if (L.re.cancel.test(flat)) return { kind: 'cancel' }
+  } else if (tokens.length <= 2) {
+    // A bare "cancel" or "yes" with nothing pending is never a message for a bot.
+    if (L.re.cancel.test(flat)) return { kind: 'cancel' }
+    if (L.re.confirm.test(flat)) return { kind: 'stray_confirm' }
   }
   if (L.re.help.test(flat)) return { kind: 'help' }
   if (L.re.repeat.test(flat)) return { kind: 'repeat' }
@@ -80,8 +92,9 @@ export function parse(text: string, hasPending: boolean, bots: Bot[], L: Locale)
   if (!m) type = L.ask.includes(tokens[0]) ? 'question' : 'handoff'
   while (m && rest < tokens.length && L.afterName.includes(tokens[rest])) rest++
   const body = original.slice(rest).join(' ').replace(/^[\s,:;.-]+/, '').trim()
-  if (body.endsWith('?')) type = 'question'
-  if (m && !body) return { kind: 'target_only', targets: m.targets }
-  if (m) return { kind: 'send', targets: m.targets, body, type }
+  // Speech rarely writes the "?", so a sentence that opens like a question is one.
+  if (body.endsWith('?') || L.interrogative.some(w => norm(body).startsWith(w + ' '))) type = 'question'
+  if (m && !body) return { kind: 'target_only', targets: m.targets, sure: m.sure }
+  if (m) return { kind: 'send', targets: m.targets, body, type, sure: m.sure }
   return { kind: 'need_target', body, type }
 }

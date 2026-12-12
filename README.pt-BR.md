@@ -33,7 +33,7 @@
 
 ---
 
-O **Orca Vision** permite falar com seus bots do [Orca](https://github.com/stablyai/orca) pelos óculos Meta Ray-Ban, ou só pelo iPhone. Diga o nome do bot e o pedido. Ele repete o que entendeu, espera você dizer "confirma", entrega ao bot e lê a resposta no seu ouvido.
+O **Orca Vision** permite falar com seus bots do [Orca](https://github.com/stablyai/orca) pelos óculos Meta Ray-Ban, ou só pelo iPhone. Diga o nome do bot e o pedido. Ele entrega ao bot e lê a resposta no seu ouvido. Continue falando e ele segue com o mesmo bot.
 
 ```
 Óculos / iPhone  ──→  app Orca Vision  ──→  bridge no seu Mac  ──→  orca CLI  ──→  seus bots
@@ -43,7 +43,7 @@ O **Orca Vision** permite falar com seus bots do [Orca](https://github.com/stabl
 
 - **Nada a configurar por bot.** Os bots vêm do `orca bot list`.
 - **Sem LLM no meio.** O roteamento é pelo nome do bot, com tolerância a erros do reconhecimento de fala.
-- **Confirmação por voz** antes de enviar, para um nome mal entendido não cair no bot errado.
+- **Confirmação por voz só quando importa:** quando o nome dito pode ser de outro bot, ou a mensagem vai para todos.
 - **Português e inglês** de fábrica. Outro idioma é uma entrada em `bridge/src/locales.ts`.
 
 > **Estado: inicial.** O bridge foi conferido num Orca real e o app compila, mas os dois ainda não foram usados juntos a partir de um celular nem com os óculos. Veja [Limitações conhecidas](#limitações-conhecidas).
@@ -96,7 +96,7 @@ Deve aparecer algo assim:
 [orca-vision] listening on ws://192.168.1.20:18790/ws   language: pt (pt-BR)
 [orca-vision] token: 3f9c...
 [orca-vision] bots: meu-bot [meu | meu bot], outro-bot [outro | outro bot]
-[orca-vision] voice confirmation: on
+[orca-vision] voice confirmation: only when the bot name is unclear, or for all bots
 ```
 
 Anote o **IP** (`192.168.1.20` no exemplo) e o **token**. Você vai digitar os dois no celular na Parte 3. Deixe esse terminal aberto.
@@ -182,7 +182,7 @@ O celular e o Mac precisam estar no **mesmo Wi-Fi** (ou na mesma rede [Tailscale
 
 3. Toque em **Test Connection**, depois **Connect**, depois **Done**.
 
-Agora toque no microfone e diga **"listar bots"**. O app deve ler os nomes dos seus bots. Se leu, tudo até aqui funciona. Tente um pedido real: diga o nome de um bot e uma pergunta, depois "confirma".
+Agora toque no microfone e diga **"listar bots"**. O app deve ler os nomes dos seus bots. Se leu, tudo até aqui funciona. Tente um pedido real: diga o nome de um bot e uma pergunta.
 
 O app ouve e fala no **idioma do iPhone** (Ajustes → Geral → Idioma e Região), e o bridge acompanha. Para usar outro idioma sem mexer no telefone, escolha no app: **Settings → Voice & Speech → Language**. A interface do app continua em inglês.
 
@@ -220,12 +220,14 @@ Ao usar o Wearables Device Access Toolkit você concorda com os [Meta Wearables 
 | "pergunta pro `<bot>` se o deploy passou" | faz uma pergunta ao bot |
 | "fala com `<bot>` que pode fazer o merge" | passa uma tarefa ao bot |
 | "todos os bots, parem as rondas" | envia a todos os bots não pausados |
-| "confirma" / "cancela" | responde à confirmação (expira em 60 s) |
+| "confirma" / "cancela" | responde à confirmação (expira em 60 s); "cancela" também encerra a conversa com o bot atual |
 | "status" / "status do `<bot>`" | o que cada bot disse por último |
 | "o que precisa de mim" | itens esperando sua aprovação |
 | "listar bots", "repete", "ajuda" | utilitários |
 
-Frase que termina em "?" ou começa com "pergunta" vai como pergunta. O resto vai como handoff, isto é, o bot assume a tarefa.
+Depois de falar com um bot, uma frase sem nome de bot vai para esse mesmo bot pelos 90 segundos seguintes. Assim dá para dizer "tenta de novo" ou fazer outra pergunta sem repetir o nome.
+
+Uma frase que termina em "?", ou começa com "pergunta" ou com uma palavra de pergunta ("qual", "como", "tem"...), vai como pergunta. Qualquer outra vai como handoff, isto é, a tarefa passa a ser do bot.
 
 Se você disser "olha", "foto" ou "imagem", o quadro atual da câmera é salvo no Mac e o caminho vai junto na mensagem, para o bot poder abrir.
 
@@ -241,7 +243,8 @@ Defina antes do `bun src/server.ts`, por exemplo `ORCA_VISION_LANG=pt bun src/se
 | `ORCA_VISION_PORT` | `18790` | porta em que o celular conecta |
 | `ORCA_VISION_BIND` | `0.0.0.0` | use seu IP do Tailscale para ficar fora da rede local |
 | `ORCA_VISION_TOKEN` | gerado em `~/.orca-vision/token` | token que o celular apresenta |
-| `ORCA_VISION_CONFIRM` | `on` | `off` envia sem pedir confirmação |
+| `ORCA_VISION_CONFIRM` | `smart` | `smart` repete o pedido e espera "confirma" só quando o nome do bot ficou em dúvida ou a mensagem vai para todos; `on` sempre; `off` nunca |
+| `ORCA_VISION_FOLLOWUP` | `90` | segundos em que a conversa com um bot fica aberta para frases sem nome; `0` desliga |
 | `ORCA_VISION_MAX_SPOKEN` | `450` | maior resposta lida em voz alta, em caracteres |
 | `ORCA_VISION_TTS` | vazio | `say` faz o Mac ler as respostas com a voz dele e o app toca o áudio (só macOS) |
 | `ORCA_VISION_TTS_VOICE` | uma voz no idioma da resposta | nome de uma voz de `say -v '?'` |

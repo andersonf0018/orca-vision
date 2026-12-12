@@ -15,7 +15,7 @@ describe('en', () => {
   test('no target', () => expect(p('run the tests').kind).toBe('need_target'))
   test('name only', () => expect(p('chief').kind).toBe('target_only'))
   test('status', () => { expect(p('status').targets.length).toBe(3); expect(p('status of xyz').targets[0].name).toBe('xyz-bot') })
-  test('confirm only when pending', () => { expect(p('yes', true).kind).toBe('confirm'); expect(p('yes').kind).toBe('need_target') })
+  test('confirm only when pending', () => { expect(p('yes', true).kind).toBe('confirm'); expect(p('yes').kind).toBe('stray_confirm'); expect(p('yes please merge it').kind).toBe('need_target') })
   test('utilities', () => { expect(p('what needs me').kind).toBe('needs'); expect(p('list bots').kind).toBe('list'); expect(p('repeat').kind).toBe('repeat') })
 })
 
@@ -32,4 +32,12 @@ describe('pt', () => {
     const i = p('Bote da Acmi'); expect(i.kind).toBe('target_only'); expect(i.targets[0].name).toBe('acme-bot')
     const t = p('Todos'); expect(t.kind).toBe('target_only'); expect(t.targets.length).toBe(3)
   })
+})
+
+describe('how sure the name is', () => {
+  const L = locales.en
+  const twins: Bot[] = [['a', 'anna'], ['b', 'hanna'], ['c', 'zebra']].map(([id, name]) => ({ id, name, aliases: aliasesFor(name, L) }))
+  test('a name close to two bots is not sure', () => expect((parse('anna run the tests', false, twins, L) as any).sure).toBe(false))
+  test('a name far from every other bot is sure, even when misheard', () => expect((parse('zebre run the tests', false, twins, L) as any).sure).toBe(true))
+  test('everyone is never sure', () => expect((parse('all bots stop', false, twins, L) as any).sure).toBe(false))
 })

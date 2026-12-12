@@ -3,6 +3,7 @@ export type Locale = {
   speech: string                       // BCP-47 tag the phone should use for speech
   filler: string[]                     // words skipped before the bot name
   ask: string[]                        // verbs that make the message a question
+  interrogative: string[]              // how a question starts, for speech without a "?"
   all: string[]                        // "everyone"
   allSkip: string[]                    // words allowed between "all" and "bots"
   afterName: string[]                  // words dropped right after the bot name
@@ -11,7 +12,7 @@ export type Locale = {
   t: {
     and: string; or: string; allBots: string; aBot: string; cut: string; paused: string
     help: (example: string) => string
-    nothingSaid: string; cancelled: string; noOrca: string; needSender: string; bridgeError: string
+    nothingSaid: string; cancelled: string; nothingPending: string; noOrca: string; needSender: string; bridgeError: string
     bots: (list: string) => string
     whatToSay: (who: string) => string
     whichBot: (list: string) => string
@@ -36,6 +37,7 @@ const en: Locale = {
   speech: 'en-US',
   filler: ['tell', 'ask', 'have', 'message', 'send', 'to', 'the', 'a', 'hey', 'hi', 'ok', 'please', 'bot', 'bots', 'client', 'orca'],
   ask: ['ask'],
+  interrogative: ['what', 'whats', 'which', 'how', 'when', 'where', 'who', 'why', 'is', 'are', 'was', 'were', 'do', 'does', 'did', 'can', 'could', 'will', 'would', 'has', 'have', 'any'],
   all: ['all', 'everyone', 'everybody'],
   allSkip: ['the', 'of', 'my'],
   afterName: ['bot', 'bots', 'that'],
@@ -53,7 +55,7 @@ const en: Locale = {
   t: {
     and: 'and', or: 'or', allBots: 'all bots', aBot: 'A bot', cut: '… reply cut short.', paused: 'paused',
     help: ex => `Say a bot's name and what you want, for example: ${ex}, how is the build? Also: status, what needs me, list bots, repeat.`,
-    nothingSaid: "I haven't said anything yet.", cancelled: 'Cancelled.',
+    nothingSaid: "I haven't said anything yet.", cancelled: 'Cancelled.', nothingPending: 'Nothing to confirm.',
     noOrca: "I couldn't reach Orca. Is it running?",
     needSender: 'The bridge must run inside an Orca terminal to send.',
     bridgeError: 'The bridge hit an error. Check its log.',
@@ -81,6 +83,7 @@ const pt: Locale = {
   speech: 'pt-BR',
   filler: ['fala', 'falar', 'fale', 'diz', 'dizer', 'diga', 'pede', 'pedir', 'peca', 'pergunta', 'perguntar', 'pergunte', 'manda', 'mandar', 'mande', 'avisa', 'avisar', 'avise', 'com', 'pro', 'pra', 'para', 'ao', 'a', 'o', 'os', 'as', 'bot', 'bots', 'bote', 'botes', 'cliente', 'do', 'da', 'ei', 'oi', 'orca'],
   ask: ['pergunta', 'perguntar', 'pergunte'],
+  interrogative: ['qual', 'quais', 'como', 'quando', 'onde', 'quem', 'quanto', 'quantos', 'quantas', 'por que', 'porque', 'o que', 'que', 'cade', 'tem', 'teve', 'ja', 'esta', 'estao', 'foi', 'sera'],
   all: ['todos', 'todas', 'geral'],
   allSkip: ['os', 'as', 'meus'],
   afterName: ['bot', 'bots', 'bote', 'botes', 'que'],
@@ -98,7 +101,7 @@ const pt: Locale = {
   t: {
     and: 'e', or: 'ou', allBots: 'todos os bots', aBot: 'Um bot', cut: '… resposta cortada.', paused: 'pausado',
     help: ex => `Diga o nome do bot e o pedido, por exemplo: ${ex}, como está o build? Também: status, o que precisa de mim, listar bots, repete.`,
-    nothingSaid: 'Ainda não falei nada.', cancelled: 'Cancelado.',
+    nothingSaid: 'Ainda não falei nada.', cancelled: 'Cancelado.', nothingPending: 'Nada para confirmar.',
     noOrca: 'Não consegui falar com o Orca. Ele está aberto?',
     needSender: 'O bridge precisa rodar dentro de um terminal do Orca para enviar.',
     bridgeError: 'Deu erro no bridge. Veja o log.',

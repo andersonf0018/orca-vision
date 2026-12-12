@@ -57,7 +57,9 @@ struct ContentView: View {
                 // -- Hint shown until the first request --
                 if viewModel.transcript.isEmpty && viewModel.currentTranscription.isEmpty {
                     Text(viewModel.isConnected
-                         ? "Say a bot's name and what you want.\nTry \"list bots\"."
+                         ? (viewModel.config.wakeWordEnabled
+                            ? "Say \"Hey \(viewModel.config.wakeWord)\", a bot's name and what you want.\nTry \"Hey \(viewModel.config.wakeWord), list bots\"."
+                            : "Say a bot's name and what you want.\nTry \"list bots\".")
                          : "Open Settings and enter the address the bridge printed on your Mac.")
                         .font(.subheadline)
                         .multilineTextAlignment(.center)

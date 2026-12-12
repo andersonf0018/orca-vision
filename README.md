@@ -43,10 +43,11 @@ Glasses / iPhone  ──→  Orca Vision app  ──→  bridge on your Mac  ─
 
 - **Nothing to configure per bot.** Bots are discovered from `orca bot list`.
 - **No LLM in the middle.** Routing is by bot name, with tolerance for speech-recognition slips.
+- **Hands-free.** Say "Hey Orca" and it acts; anything else it hears is ignored.
 - **Confirmation by voice only when it matters:** when the name you said could be another bot's, or the message goes to every bot.
 - **English and Portuguese** out of the box. Another language is one entry in `bridge/src/locales.ts`.
 
-> **Status: early.** The bridge was checked against a real Orca, and the app compiles, but the two have not been used together from a phone or with glasses yet. See [Known gaps](#known-gaps).
+> **Status: early.** It has been used from an iPhone, in Portuguese, against a real Orca. The wake word and the glasses have not been tried on real hardware yet. See [Known gaps](#known-gaps).
 
 ## Contents
 
@@ -179,6 +180,8 @@ Then open **Orca Vision** from the home screen (or press ▶ again).
 
 When the app asks, **allow** the microphone, speech recognition, camera, local network and Bluetooth. Local network is the one people miss, and without it the phone cannot find your Mac.
 
+Once the app is installed you can unplug the phone; the cable is only for installing and updating. If the app closes when you unplug it, open it again from the home screen. Keep it open on screen while you use it.
+
 > **7-day expiry.** With a free Apple ID the app stops opening after 7 days. Plug the phone in and press ▶ again to renew it; your settings are kept. A paid Apple Developer account ($99 a year) extends this to one year.
 
 ---
@@ -198,7 +201,7 @@ The phone and the Mac must be on the **same Wi-Fi** (or the same [Tailscale](htt
 
 3. Tap **Test Connection**, then **Connect**, then **Done**.
 
-Now tap the microphone and say **"list bots"** ("listar bots" in Portuguese). The app should read your bots' names back. If it does, everything up to here works. Try a real request next: say a bot's name and a question.
+Now say **"Hey Orca, list bots"** ("Ei Orca, listar bots" in Portuguese). The app should read your bots' names back. If it does, everything up to here works. Try a real request next: "Hey Orca", a bot's name and a question.
 
 The app listens and speaks in your **iPhone's language** (Settings → General → Language & Region), and the bridge follows it. To use another language without changing the phone, pick it in the app: **Settings → Voice & Speech → Language**.
 
@@ -218,7 +221,7 @@ You can skip this part and use the phone alone.
 
 **5. Switch the source.** **Settings → Camera Source → Meta Ray-Ban**.
 
-Put the glasses on and talk. Your voice goes through the glasses' microphones and the answers come through their speakers.
+Put the glasses on and say "Hey Orca" followed by your request. Your voice goes through the glasses' microphones and the answers come through their speakers. The iPhone has to stay nearby with the app open: the glasses are the microphone and speaker, and the app does the listening.
 
 In Developer Mode the glasses accept only one third-party app at a time. Registering another app unregisters this one.
 
@@ -227,6 +230,8 @@ By using the Wearables Device Access Toolkit you agree to the [Meta Wearables De
 ---
 
 ## What to say
+
+**Start with "Hey Orca".** The app listens all the time, but acts only on a sentence that starts with the wake word: "Hey Orca, list bots". For 20 seconds after it speaks, or after you tap the microphone, you can answer without it ("confirm", a follow-up). "Hey Meta" will not work: that phrase belongs to Meta AI. The wake word can be changed or turned off in the app: **Settings → Voice & Speech → Wake Word**.
 
 `<bot>` is any name from `orca bot list`. A trailing `-bot` in the name is optional when speaking.
 
@@ -288,6 +293,8 @@ If speech recognition keeps writing a bot's name differently, add spoken aliases
 | The app stopped opening after a week | Free Apple ID expiry. Plug in and press ▶ again |
 | It never understands a bot's name | Run `bun src/server.ts say "<what you said>"`, then add an alias (see Configuration) |
 | It answers in the wrong language | The bridge follows the iPhone's language; only `en` and `pt` exist, anything else falls back to `ORCA_VISION_LANG` |
+| It hears you but does nothing | Start with the wake word ("Hey Orca, ..."), or turn it off in the app: Settings → Voice & Speech → Wake Word |
+| It stops answering with the phone locked or in your pocket | Keep the app open on screen; listening in the background has not been tested |
 | "Sent", but you never hear a reply, or "status" is empty | Run `bun src/server.ts probe` inside an Orca terminal and open an issue with the output (remove anything private) |
 | Glasses registration fails | Check Developer Mode and account verification (Part 4). If the error mentions configuration, see [Known gaps](#known-gaps) |
 
@@ -304,10 +311,12 @@ If speech recognition keeps writing a bot's name differently, add spoken aliases
 
 ## Known gaps
 
-- **Orca output formats.** Checked against a real Orca (1.4.302): `orca bot list`, `orca bot chats`, `orca bot item list`, a successful `orca orchestration send`, and the mail that comes back through `orca orchestration check`. Two things were not seen live: an item row (no bot had an open item; only `title` is read) and mail written by a bot with `orca orchestration reply`. In the test, the bot's own setup blocked that command, so Orca sent its "ended its turn without answering" notice; the bridge then reads the bot's last message from its chat with `orca agent read`. If something misbehaves, `bun src/server.ts probe` shows the real output.
-- **iOS app.** It compiles for the simulator with Xcode (unsigned), with Meta's toolkit pinned to 0.5.0, the version the glasses code was written for. Toolkit 0.6 and later changed that API, so the pin stays until `RayBanManager.swift` is migrated. The app has not been run on a phone, and toolkit 0.5.0 has not been tried against today's Meta AI app and glasses firmware.
+- **Orca output formats.** Checked against a real Orca (1.4.302): `orca bot list`, `orca bot chats`, `orca bot item list`, `orca orchestration send`, and replies coming back through `orca orchestration check`, both a bot's own reply and Orca's notice when a bot ends its turn without one. Not seen live: an item row (no bot had an open item; only `title` is read). If something misbehaves, `bun src/server.ts probe` shows the real output.
+- **iOS app.** Used on an iPhone with the phone's own microphone, in Portuguese. Not tried on a device yet: the wake word, listening with the app in the background or the phone locked, and audio played from the Mac (`ORCA_VISION_TTS`).
+- **Glasses.** Not tested. Meta's toolkit is pinned to 0.5.0, the version the glasses code was written for; 0.6 and later changed that API, so the pin stays until `RayBanManager.swift` is migrated. Whether 0.5.0 still works with today's Meta AI app and glasses firmware is unknown.
 - **Meta developer-mode values.** Not tested on glasses. `Info.plist` ships with `MetaAppID` and `ClientToken` set to `0`, the Developer Mode value documented for toolkit 0.5.0, which this project pins. Meta's current sample app (toolkit 1.x) leaves both empty and says Developer Mode needs no credentials. If registration fails with a configuration error, try empty strings; if it still fails, create an app in the Wearables Developer Center and put its App ID and Client Token under the `MWDAT` key in `ios/OrcaVision/Info.plist`.
 - **Bots that can't reply by mail.** If a bot's setup blocks `orca orchestration reply`, the bridge reads the bot's last chat message instead, so you hear whatever the bot said last in that chat.
+- **Stray speech.** With the wake word off, the app acts on everything it hears, and a sentence with no bot name goes to the bot you last talked to for 90 seconds. Leave the wake word on in noisy places.
 - **Approving bot requests by voice.** Not possible yet: this Orca CLI has no command to answer a bot's approval card.
 
 ---
@@ -338,7 +347,7 @@ What this fork changes:
 
 - **Removed** the Claude Code channel plugin and the standalone gateway server.
 - **Added** `bridge/`, which routes speech to Orca bots through the `orca` CLI.
-- **App:** renamed to Orca Vision, with its own icon; the expert "modes", QR scanning and the REST fallback are gone; speech follows the phone's language or the one picked in Settings; the original author's Meta app credentials and Apple team ID are replaced by developer-mode values and a local, git-ignored config file.
+- **App:** renamed to Orca Vision, with its own icon; the expert "modes", QR scanning and the REST fallback are gone; a "Hey Orca" wake word; speech follows the phone's language or the one picked in Settings; the original author's Meta app credentials and Apple team ID are replaced by developer-mode values and a local, git-ignored config file.
 
 The glasses connection uses Meta's [Wearables Device Access Toolkit](https://github.com/facebook/meta-wearables-dat-ios).
 

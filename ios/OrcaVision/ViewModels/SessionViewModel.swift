@@ -45,6 +45,11 @@ class SessionViewModel: ObservableObject {
     let rayBanManager = RayBanManager()
     private var cancellables = Set<AnyCancellable>()
 
+    // Wake word: after the app speaks or the mic is tapped, the next sentence needs no "Hey Orca".
+    private var awakeUntil: Date = .distantPast
+    private static let awakeWindow: TimeInterval = 20
+    private func stayAwake() { awakeUntil = Date().addingTimeInterval(Self.awakeWindow) }
+
     init(config: AppConfig = AppConfig.load()) {
         self.config = config
         self.bridge = BridgeClient(config: config)
@@ -93,6 +98,7 @@ class SessionViewModel: ObservableObject {
                     self.speechManager.playRemoteAudio(url: url) { [weak self] in
                         Task { @MainActor in
                             guard let self, self.isConnected, self.state == .speaking else { return }
+                            self.stayAwake()
                             self.startListening()
                         }
                     }
@@ -191,6 +197,7 @@ class SessionViewModel: ObservableObject {
     func interruptSpeaking() {
         speechManager.stopSpeaking()
         print("[Session] Speaking interrupted by user — resuming listening")
+        stayAwake()
         // Brief delay for audio session to settle after stopping playback
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             self?.startListening()
@@ -204,6 +211,7 @@ class SessionViewModel: ObservableObject {
             speechManager.stopListening()
             state = .idle
         } else {
+            stayAwake()
             startListening()
         }
     }
@@ -228,7 +236,15 @@ class SessionViewModel: ObservableObject {
 
         speechManager.onSpeechPause = { [weak self] text in
             Task { @MainActor in
-                await self?.handleUserSpeech(text)
+                await self?.handleUserSpeech(text, spoken: true)
+            }
+        }
+
+        // Keep listening for the wake word when recognition ends by itself.
+        speechManager.onListeningEnded = { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                guard let self, self.isConnected, self.state == .listening, !self.speechManager.isListening else { return }
+                self.startListening()
             }
         }
 
@@ -250,8 +266,27 @@ class SessionViewModel: ObservableObject {
         await handleUserSpeech(text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    private func handleUserSpeech(_ text: String) async {
+    private func handleUserSpeech(_ heard: String, spoken: Bool = false) async {
         guard !isProcessing else { return }
+
+        var text = heard
+        if spoken && config.wakeWordEnabled {
+            if let request = WakeWord.strip(config.wakeWord, from: heard) {
+                text = request
+            } else if Date() > awakeUntil {
+                // Not for us: drop it and keep listening.
+                currentTranscription = ""
+                startListening()
+                return
+            }
+            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                // Just "Hey Orca": wait for the request.
+                currentTranscription = ""
+                stayAwake()
+                startListening()
+                return
+            }
+        }
         isProcessing = true
 
         transcript.append(TranscriptMessage(role: .user, text: text))
@@ -297,6 +332,7 @@ class SessionViewModel: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 guard let self, self.isConnected, self.state == .speaking else { return }
+                self.stayAwake()
                 self.startListening()
             }
             .store(in: &cancellables)

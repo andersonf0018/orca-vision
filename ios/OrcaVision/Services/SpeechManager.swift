@@ -155,6 +155,8 @@ class SpeechManager: NSObject, ObservableObject {
     private var silenceTimer: Timer?
     private var pauseThreshold: TimeInterval = 1.5
     var onSpeechPause: ((String) -> Void)?
+    /// Recognition stopped by itself (an error, or Apple's time limit), not because we asked.
+    var onListeningEnded: (() -> Void)?
     var onSpeechFinished: (() -> Void)?
 
     override init() {
@@ -246,7 +248,10 @@ class SpeechManager: NSObject, ObservableObject {
                     self.resetSilenceTimer()
                     if result.isFinal { self.handleFinalResult() }
                 }
-                if error != nil { self.stopListening() }
+                if error != nil, self.isListening {
+                    self.stopListening()
+                    self.onListeningEnded?()
+                }
             }
         }
 

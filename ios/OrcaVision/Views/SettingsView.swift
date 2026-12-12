@@ -349,6 +349,23 @@ struct SettingsView: View {
                 }
             }
 
+            HStack(spacing: 14) {
+                settingIcon("ear", color: .green)
+                Toggle("Wake Word", isOn: $config.wakeWordEnabled)
+            }
+
+            if config.wakeWordEnabled {
+                HStack(spacing: 14) {
+                    settingIcon("quote.bubble", color: .green)
+                    Text("Say \"Hey ...\"")
+                    Spacer()
+                    TextField("Orca", text: $config.wakeWord)
+                        .multilineTextAlignment(.trailing)
+                        .autocorrectionDisabled()
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 14) {
                     settingIcon("waveform", color: .green)
@@ -378,7 +395,7 @@ struct SettingsView: View {
                 .textCase(nil)
                 .font(.subheadline.weight(.semibold))
         } footer: {
-            Text("Language is what the app listens and speaks in; the bridge answers in it too. Pause Threshold is how long the app waits after you stop speaking before sending.")
+            Text("With Wake Word on, the app acts only on sentences that start with it (\"Hey Orca, ...\"). For 20 seconds after it speaks, or after you tap the mic, you can answer without it. Language is what the app listens and speaks in. Pause Threshold is how long it waits after you stop speaking.")
         }
     }
 

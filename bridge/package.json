@@ -1,0 +1,13 @@
+{
+  "name": "orca-vision",
+  "version": "0.1.0",
+  "description": "Talk to your Orca bots through Meta Ray-Ban glasses",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "bun src/server.ts",
+    "probe": "bun src/server.ts probe",
+    "test": "bun test"
+  },
+  "devDependencies": { "@types/bun": "latest" }
+}

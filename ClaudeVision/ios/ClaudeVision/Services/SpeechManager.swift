@@ -2,6 +2,10 @@ import Foundation
 import Speech
 import AVFoundation
 
+/// Speech recognition and the built-in voice follow the phone's language
+/// (iOS Settings > General > Language & Region), e.g. "en-US" or "pt-BR".
+private let speechLanguage: String = Locale.preferredLanguages.first ?? "en-US"
+
 // MARK: - ElevenLabs Voice Directory
 
 struct ElevenLabsVoice: Identifiable, Codable, Hashable {
@@ -129,7 +133,7 @@ class SpeechManager: NSObject, ObservableObject {
     @Published var isSpeaking: Bool = false
 
     // STT
-    private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: speechLanguage))
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private let audioEngine = AVAudioEngine()
@@ -348,11 +352,11 @@ class SpeechManager: NSObject, ObservableObject {
 
     private func speakWithApple(_ text: String) {
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.voice = AVSpeechSynthesisVoice(language: speechLanguage)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
 
         if let premiumVoice = AVSpeechSynthesisVoice.speechVoices().first(where: {
-            $0.language == "en-US" && $0.quality == .enhanced
+            $0.language == speechLanguage && $0.quality == .enhanced
         }) {
             utterance.voice = premiumVoice
         }

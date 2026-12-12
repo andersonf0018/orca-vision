@@ -1,306 +1,343 @@
 <h1 align="center">
 <pre>
-<span style="color:#FF9500">██╗   ██╗██╗███████╗██╗ ██████╗ ███╗   ██╗</span>
-<span style="color:#FF9500">██║   ██║██║██╔════╝██║██╔═══██╗████╗  ██║</span>
-<span style="color:#CC7700">██║   ██║██║███████╗██║██║   ██║██╔██╗ ██║</span>
-<span style="color:#CC7700">╚██╗ ██╔╝██║╚════██║██║██║   ██║██║╚██╗██║</span>
-<span style="color:#FFB74D"> ╚████╔╝ ██║███████║██║╚██████╔╝██║ ╚████║</span>
-<span style="color:#FFB74D">  ╚═══╝  ╚═╝╚══════╝╚═╝ ╚═════╝ ╚═╝  ╚═══╝</span>
+ ██████╗ ██████╗  ██████╗ █████╗ 
+██╔═══██╗██╔══██╗██╔════╝██╔══██╗
+██║   ██║██████╔╝██║     ███████║
+██║   ██║██╔══██╗██║     ██╔══██║
+╚██████╔╝██║  ██║╚██████╗██║  ██║
+ ╚═════╝ ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝
 
-<span style="color:#FF9500"> ██████╗██╗      █████╗ ██╗   ██╗██████╗ ███████╗</span>
-<span style="color:#FF9500">██╔════╝██║     ██╔══██╗██║   ██║██╔══██╗██╔════╝</span>
-<span style="color:#CC7700">██║     ██║     ███████║██║   ██║██║  ██║█████╗  </span>
-<span style="color:#CC7700">██║     ██║     ██╔══██║██║   ██║██║  ██║██╔══╝  </span>
-<span style="color:#FFB74D">╚██████╗███████╗██║  ██║╚██████╔╝██████╔╝███████╗</span>
-<span style="color:#FFB74D"> ╚═════╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝</span>
+██╗   ██╗██╗███████╗██╗ ██████╗ ███╗   ██╗
+██║   ██║██║██╔════╝██║██╔═══██╗████╗  ██║
+██║   ██║██║███████╗██║██║   ██║██╔██╗ ██║
+╚██╗ ██╔╝██║╚════██║██║██║   ██║██║╚██╗██║
+ ╚████╔╝ ██║███████║██║╚██████╔╝██║ ╚████║
+  ╚═══╝  ╚═╝╚══════╝╚═╝ ╚═════╝ ╚═╝  ╚═══╝
 </pre>
 </h1>
 
 <p align="center">
-<b>Let Claude see the world through your eyes</b><br>
-<sub>Built by <a href="https://github.com/mrdulasolutions">@mrdulasolutions</a></sub>
+<b>Run your Orca bots by voice, from your glasses</b><br>
+<sub>A fork of <a href="https://github.com/mrdulasolutions/visionclaude">VisionClaude</a> by <a href="https://github.com/mrdulasolutions">@mrdulasolutions</a>, rebuilt for <a href="https://github.com/stablyai/orca">Orca</a> bots</sub>
 </p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/Channel_Mode-Claude_Code_Direct-FF9500?style=flat-square&logo=anthropic&logoColor=white" />
-<img src="https://img.shields.io/badge/iPhone-1080p_@_30fps-FF9500?style=flat-square&logo=apple&logoColor=white" />
-<img src="https://img.shields.io/badge/Ray--Ban_Meta-720p_@_30fps-FF9500?style=flat-square&logo=meta&logoColor=white" />
-<img src="https://img.shields.io/badge/TTS-ElevenLabs_Flash-FF9500?style=flat-square" />
+<img src="https://img.shields.io/badge/Orca-Bots-0A84FF?style=flat-square" />
+<img src="https://img.shields.io/badge/Ray--Ban_Meta-voice-0A84FF?style=flat-square&logo=meta&logoColor=white" />
+<img src="https://img.shields.io/badge/iPhone-iOS_17+-0A84FF?style=flat-square&logo=apple&logoColor=white" />
+<img src="https://img.shields.io/badge/No_LLM-in_the_middle-0A84FF?style=flat-square" />
+<img src="https://img.shields.io/badge/License-MIT-0A84FF?style=flat-square" />
 </p>
+
+<p align="center"><a href="README.pt-BR.md">Leia em português</a></p>
 
 ---
 
-**VisionClaude** turns your iPhone or Meta Ray-Ban Smart Glasses into Claude's eyes and ears. Your phone connects directly to your Claude Code session — speak naturally, and Claude sees what you see, responds with voice, and uses ALL your MCP tools and skills.
+**Orca Vision** lets you talk to your [Orca](https://github.com/stablyai/orca) bots through Meta Ray-Ban glasses, or just your iPhone. Say a bot's name and what you want. It repeats the request back, waits for you to say "confirm", hands it to the bot, and reads the bot's answer into your ear.
 
 ```
-iPhone/Glasses  ──→  Channel Plugin  ──→  Claude Code (Opus)
-  (camera+voice)     (WebSocket)          ALL your MCP tools
-                                          ALL your skills
-                                          Full Cowork session
+Glasses / iPhone  ──→  Orca Vision app  ──→  bridge on your Mac  ──→  orca CLI  ──→  your bots
+   (your voice)         (speech to text)       (finds the bot)                      (do the work)
+        ◀──────────────  spoken reply  ◀───────────────────────────────────────────────┘
 ```
 
-## Quick Start (5 minutes)
+- **Nothing to configure per bot.** Bots are discovered from `orca bot list`.
+- **No LLM in the middle.** Routing is by bot name, with tolerance for speech-recognition slips.
+- **Confirmation by voice** before anything is sent, so a misheard name can't reach the wrong bot.
+- **English and Portuguese** out of the box. Another language is one entry in `bridge/src/locales.ts`.
 
-### What You Need
+> **Status: early.** The bridge is tested against a simulated Orca CLI, and the iOS changes in this fork have not been compiled by the fork's author yet. See [Known gaps](#known-gaps).
 
-| Requirement | How to Get It |
+## Contents
+
+- [What you need](#what-you-need)
+- [Part 1: Start the bridge on your Mac](#part-1-start-the-bridge-on-your-mac)
+- [Part 2: Install the app on your iPhone](#part-2-install-the-app-on-your-iphone)
+- [Part 3: Connect the app to the bridge](#part-3-connect-the-app-to-the-bridge)
+- [Part 4: Connect the glasses](#part-4-connect-the-glasses)
+- [What to say](#what-to-say)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
+- [Security](#security)
+- [Known gaps](#known-gaps)
+- [Credits](#credits)
+
+---
+
+## What you need
+
+| Requirement | How to get it |
 |---|---|
-| macOS 13+ | You probably have this |
-| Node.js 18+ | `brew install node` |
-| Bun | `curl -fsSL https://bun.sh/install \| bash` |
-| Xcode 15+ | Mac App Store |
-| iPhone (iOS 17+) | Physical device, USB cable |
-| Claude Code CLI | `npm install -g @anthropic-ai/claude-code` |
+| A Mac with [Orca](https://github.com/stablyai/orca) and at least one bot | Run `orca bot list` in a terminal; you should see your bots |
+| [Bun](https://bun.sh) | `curl -fsSL https://bun.sh/install \| bash` |
+| Xcode 15 or newer | Mac App Store (free, about 10 GB) |
+| An iPhone on iOS 17 or newer, and its USB cable | The app is installed from your Mac over the cable |
+| An Apple ID | A free one works; see the note on [7-day expiry](#step-6-run-it-on-your-iphone) |
+| Meta Ray-Ban glasses (optional) | Everything works with the iPhone's own microphone too |
 
-### Step 1: Clone and Setup
+There is no App Store download. You build the app yourself with Xcode. It sounds harder than it is: Part 2 walks through every click, and you never have to write code.
 
-```bash
-git clone https://github.com/mrdulasolutions/visionclaude.git
-cd visionclaude/ClaudeVision
-./setup.sh
-```
-
-The interactive installer handles dependencies, API keys, and Xcode project generation:
-
-<p align="center">
-<img src="ClaudeVision/docs/images/setup-screenshot.png" alt="VisionClaude Setup" width="500" />
-</p>
-
-### Step 2: Start the Channel
-
-Add VisionClaude as an MCP server in your project's `.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "visionclaude": {
-      "command": "bun",
-      "args": ["run", "/path/to/visionclaude/ClaudeVision/channel/server.ts"]
-    }
-  }
-}
-```
-
-Then launch Claude Code with the channel enabled:
-
-```bash
-claude --dangerously-load-development-channels "server:visionclaude"
-```
-
-### Step 3: Get Your Token
-
-Open the dashboard in your browser:
-
-```
-http://localhost:18790
-```
-
-You'll see your **Channel Token**, your **Mac's IP address**, and copy buttons for both. The dashboard also lets you send messages to your phone, configure ElevenLabs TTS, and monitor activity.
-
-### Step 4: Connect Your Phone
-
-Open the VisionClaude app on your iPhone, go to **Settings**, and enter:
-
-| Setting | Value |
-|---|---|
-| **Host** | Your Mac's IP (shown on dashboard) |
-| **Port** | `18790` |
-| **Channel Token** | Copy from dashboard |
-
-Tap **Connect**. You should see a green status indicator — you're now talking directly to your Claude Code session.
-
-### Step 5: Start Talking
-
-Point your camera at something and say *"What am I looking at?"* — Claude describes it. Say *"Email this to my team"* — Claude uses your email MCP tool. Every tool and skill in your Cowork session is available through voice.
+Plan for about 30 to 45 minutes the first time, most of it waiting for Xcode to download.
 
 ---
 
-## Features
+## Part 1: Start the bridge on your Mac
 
-### Vision
-- **iPhone camera** — 1920x1080 (1080p) @ 30fps, continuous autofocus
-- **Meta Ray-Ban glasses** — 1280x720 (720p) @ 30fps via DAT SDK
-- High-performance `CADisplayLink` renderer (smooth video, not snapshots)
-- 85% JPEG quality for accurate text/brand/object identification
+The bridge is a small program that receives what you said and passes it to the right bot.
 
-### Voice
-- **STT**: Apple Speech Recognition (on-device, privacy-first)
-- **TTS**: ElevenLabs Flash v2.5 with 10 selectable voices, or Apple TTS fallback
-- Tap-to-interrupt: stop Claude mid-sentence
-- Bluetooth mic routing for hands-free glasses operation
-- Configurable from the web dashboard or iOS app settings
+**1. Get the code**
 
-### Channel Dashboard (http://localhost:18790)
-
-<p align="center">
-<img src="ClaudeVision/docs/images/dashboard-screenshot.png" alt="VisionClaude Dashboard" width="500" />
-</p>
-
-- Retro terminal UI with live status monitoring
-- Auto-detects and displays your Mac's IP
-- One-click copy for token, IP, and all settings
-- Send messages to your phone from your Mac
-- Configure ElevenLabs API key directly
-- Activity log showing all inbound/outbound messages
-- Live client connection count
-
-### Security
-- **Shared secret token** — auto-generated, required for all connections
-- Token stored at `~/.claude/channels/visionclaude/.channel-token` (owner-only permissions)
-- Health endpoint is public; everything else requires auth
-- Override with `VISIONCLAUDE_TOKEN=your-custom-token` env var
-
-### Auto-Approve Permissions
-
-By default, Claude Code prompts for approval on every action from the phone. Choose your comfort level:
-
-**Replies only** (safest) — add to `.claude/settings.local.json`:
-```json
-{
-  "permissions": {
-    "allow": [
-      "mcp__visionclaude__reply",
-      "mcp__visionclaude__edit_message",
-      "Read(~/.claude/channels/visionclaude/**)"
-    ]
-  }
-}
+```bash
+git clone https://github.com/andersonf0018/orca-vision.git
 ```
 
-**All VisionClaude tools** (convenient):
+**2. Open a terminal inside Orca**
+
+This matters. Orca only accepts messages to bots when they come from one of its own terminals. Open the Orca app, open any workspace, and use a terminal there (not Terminal.app or iTerm).
+
+**3. Start it**
+
 ```bash
-claude --dangerously-load-development-channels "server:visionclaude" \
-  --allowedTools "mcp__visionclaude__*"
+cd path/to/orca-vision/bridge
+bun src/server.ts
 ```
 
-**Full hands-free** (use with care — skips ALL prompts):
+You should see something like:
+
+```
+[orca-vision] listening on ws://192.168.1.20:18790/ws   language: en (en-US)
+[orca-vision] token: 3f9c...
+[orca-vision] bots: my-bot [my | my bot], other-bot [other | other bot]
+[orca-vision] voice confirmation: on
+```
+
+Write down the **IP** (`192.168.1.20` here) and the **token**. You will type both into the phone in Part 3. Leave this terminal open.
+
+For Portuguese, start it with `ORCA_VISION_LANG=pt bun src/server.ts`.
+
+**4. Try it without a phone (optional)**
+
+In another terminal, this shows how a sentence would be understood. It sends nothing:
+
 ```bash
-claude --dangerously-load-development-channels "server:visionclaude" \
-  -p bypassPermissions
+bun src/server.ts say "my-bot, how is the build?"
 ```
 
 ---
 
-## Gateway Mode (Alternative)
+## Part 2: Install the app on your iPhone
 
-If you don't use Claude Code, the standalone gateway server works with just an Anthropic API key:
+### Step 1: Install Xcode
+
+Open the **App Store** on your Mac, search for **Xcode**, and install it. Open it once. If it offers to install extra components or the **iOS** platform, accept.
+
+### Step 2: Open the project
 
 ```bash
-cd ClaudeVision/server
-cp .env.example .env        # Add your ANTHROPIC_API_KEY
-npm install && npm run build && npm start
+open path/to/orca-vision/ClaudeVision/ios/ClaudeVision.xcodeproj
 ```
 
-Gateway Mode auto-discovers MCP servers from your Claude Desktop config and skills from your local repos. It uses the Claude API directly instead of going through Claude Code.
+Xcode opens and starts downloading the Meta glasses library by itself. You will see "Resolving Package Graph" or "Fetching" at the top of the window. Wait until it finishes.
 
-### Adding MCP Servers (Gateway Mode)
+(The folder is still called `ClaudeVision`, the name from the original project. That is expected.)
 
-Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
+### Step 3: Sign in with your Apple ID
 
-**Local server:**
-```json
-{
-  "mcpServers": {
-    "slack": {
-      "command": "npx",
-      "args": ["-y", "@anthropic/mcp-slack"],
-      "env": { "SLACK_BOT_TOKEN": "xoxb-your-token" }
-    }
-  }
-}
-```
+In the menu bar: **Xcode → Settings → Accounts**. Click **+** at the bottom left, choose **Apple Account**, and sign in.
 
-**Remote server:**
-```json
-{
-  "mcpServers": {
-    "paysponge": {
-      "url": "https://api.wallet.paysponge.com/mcp",
-      "headers": { "Authorization": "Bearer your-api-key" }
-    }
-  }
-}
-```
+### Step 4: Tell Xcode the app is yours
 
-Restart the gateway after changes: `lsof -ti:18790 | xargs kill -9 && npm start`
+1. In the left sidebar, click the blue **ClaudeVision** icon at the very top.
+2. In the middle panel, under **TARGETS**, click **ClaudeVision**.
+3. Click the **Signing & Capabilities** tab.
+4. Tick **Automatically manage signing**.
+5. In **Team**, pick your name. With a free Apple ID it shows as "Your Name (Personal Team)".
+6. In **Bundle Identifier**, replace `com.claudevision.app` with something of your own, for example `com.yourname.orcavision`. It must be unique in the world, so use your name.
+
+If a red error stays under the Team menu, read it; it is almost always the bundle identifier still being the original one.
+
+### Step 5: Prepare the iPhone
+
+1. Plug the iPhone into the Mac with the cable. Unlock it and tap **Trust** when it asks "Trust This Computer?".
+2. On the iPhone, open **Settings → Privacy & Security → Developer Mode** and turn it on. The phone restarts and asks you to confirm. (This switch only shows up after the phone has been plugged into a Mac with Xcode open. If you don't see it, do Step 6 once; Xcode will complain, and then the switch appears.)
+
+### Step 6: Run it on your iPhone
+
+1. At the top of the Xcode window there is a device menu (it may say "Any iOS Device" or a simulator name). Click it and choose **your iPhone**.
+2. Press the **▶** button at the top left (or **Cmd+R**).
+3. The first build takes a few minutes. Keep the phone unlocked.
+
+The first time, the phone refuses to open the app and says **"Untrusted Developer"**. Fix it once:
+
+**Settings → General → VPN & Device Management →** tap your Apple ID **→ Trust**.
+
+Then open **Orca Vision** from the home screen (or press ▶ again).
+
+When the app asks, **allow** the microphone, speech recognition, camera, local network and Bluetooth. Local network is the one people miss, and without it the phone cannot find your Mac.
+
+> **7-day expiry.** With a free Apple ID the app stops opening after 7 days. Plug the phone in and press ▶ again to renew it; your settings are kept. A paid Apple Developer account ($99 a year) extends this to one year.
 
 ---
 
-## Meta Ray-Ban Glasses
+## Part 3: Connect the app to the bridge
 
-1. Install **Meta AI** app → pair glasses via Bluetooth
-2. **Developer Mode**: Meta AI → Settings → your glasses → Developer Mode → ON
-3. Restart glasses (hold button 15s to power off, press to power on)
-4. Register at [developers.meta.com](https://developers.meta.com): Create app → Wearables → iOS config (Team ID + Bundle ID `com.claudevision.app`) → create version → assign to release channel
-5. In VisionClaude: Settings → **Connect Glasses via Meta AI** → Approve
-6. Switch camera source to **Meta Ray-Ban**
+The phone and the Mac must be on the **same Wi-Fi** (or the same [Tailscale](https://tailscale.com) network).
 
-The DAT SDK is included via SPM from [facebook/meta-wearables-dat-ios](https://github.com/facebook/meta-wearables-dat-ios).
+1. In the app, tap the **gear** icon to open Settings.
+2. Under **Gateway Connection**, fill in:
 
-By using the Wearables Device Access Toolkit, you agree to the [Meta Wearables Developer Terms](https://wearables.developer.meta.com/terms) and [Acceptable Use Policy](https://wearables.developer.meta.com/acceptable-use-policy).
+   | Field | Value |
+   |---|---|
+   | **Host** | the IP the bridge printed, for example `192.168.1.20` |
+   | **Port** | `18790` |
+   | **Channel Token** | the token the bridge printed |
+
+3. Tap **Test Connection**, then **Connect**, then **Done**.
+
+Now tap the microphone and say **"list bots"** ("listar bots" in Portuguese). The app should read your bots' names back. If it does, everything up to here works. Try a real request next: say a bot's name and a question, then "confirm".
+
+The app listens and speaks in your **iPhone's language** (Settings → General → Language & Region). Start the bridge in the same language.
 
 ---
 
-## ElevenLabs Voices
+## Part 4: Connect the glasses
 
-Configure via the web dashboard (http://localhost:18790) or iOS app Settings.
+You can skip this part and use the phone alone.
 
-| Voice | Style | Gender |
+**1. Pair the glasses.** Install the [Meta AI app](https://apps.apple.com/app/meta-ai/id1662457680), sign in, and follow its pairing steps. Let it update the glasses if it asks.
+
+**2. Verify your Meta developer account.** Since December 9, 2026, Meta requires a verified account on the [Wearables Developer Center](https://wearables.developer.meta.com) and a designated test account before Developer Mode can be used. Sign in there with the same Meta account and follow the verification steps.
+
+**3. Turn on Developer Mode in the Meta AI app.** Go to **Settings → App Info** and tap the **App version** number **five times**. A Developer Mode switch appears. Turn it on and tap **Enable**.
+
+**4. Register Orca Vision with the glasses.** In Orca Vision: **Settings → Meta Ray-Ban Glasses → Connect Glasses via Meta AI**. The Meta AI app opens; approve, and you are sent back.
+
+**5. Switch the source.** **Settings → Camera Source → Meta Ray-Ban**.
+
+Put the glasses on and talk. Your voice goes through the glasses' microphones and the answers come through their speakers.
+
+In Developer Mode the glasses accept only one third-party app at a time. Registering another app unregisters this one.
+
+By using the Wearables Device Access Toolkit you agree to the [Meta Wearables Developer Terms](https://wearables.developer.meta.com/terms) and [Acceptable Use Policy](https://wearables.developer.meta.com/acceptable-use-policy).
+
+---
+
+## What to say
+
+`<bot>` is any name from `orca bot list`. A trailing `-bot` in the name is optional when speaking.
+
+| English | Português | Effect |
 |---|---|---|
-| Rachel | Calm & warm | Female |
-| Drew | Well-rounded | Male |
-| Clyde | Deep & strong | Male |
-| Paul | Ground news | Male |
-| Domi | Assertive | Female |
-| Dave | British conversational | Male |
-| Fin | Irish | Male |
-| Sarah | Soft & young | Female |
-| Antoni | Well-rounded | Male |
-| Elli | Young & emotional | Female |
+| "`<bot>`, how is the build?" | "`<bot>`, como está o build?" | asks the bot a question |
+| "ask `<bot>` if the deploy passed" | "pergunta pro `<bot>` se o deploy passou" | asks the bot a question |
+| "tell `<bot>` to merge PR 12" | "fala com `<bot>` que pode fazer o merge" | hands the bot a task |
+| "all bots, stop the rounds" | "todos os bots, parem as rondas" | sends to every bot that isn't paused |
+| "confirm" / "cancel" | "confirma" / "cancela" | answers the read-back (expires after 60 s) |
+| "status" / "status of `<bot>`" | "status" / "status do `<bot>`" | what each bot last said |
+| "what needs me" | "o que precisa de mim" | items waiting for your approval |
+| "list bots", "repeat", "help" | "listar bots", "repete", "ajuda" | utilities |
 
-Uses `eleven_flash_v2_5` model for lowest latency.
+A sentence that ends in "?" or starts with "ask" goes as a question. Anything else goes as a handoff, meaning the bot owns the task.
+
+If you say "look", "photo" or "image", the current camera frame is saved on the Mac and its path is added to the message, so the bot can open it.
 
 ---
 
-## Architecture
+## Configuration
 
-```
-ClaudeVision/
-├── channel/                    # Channel Mode (recommended)
-│   ├── server.ts               # MCP channel + WebSocket + dashboard
-│   ├── status.html             # Retro web dashboard
-│   └── package.json
-├── server/                     # Gateway Mode (standalone alternative)
-│   ├── src/
-│   │   ├── index.ts            # Express + branded ASCII console
-│   │   ├── claude-client.ts    # Claude API + vision + tool loop
-│   │   ├── mcp-manager.ts      # MCP server lifecycle (stdio + remote)
-│   │   ├── skill-loader.ts     # SKILL.md auto-discovery
-│   │   └── routes/             # REST endpoints
-│   └── skills/                 # Built-in skills
-├── ios/                        # iOS app (Swift/SwiftUI)
-│   ├── Models/                 # Config, API types
-│   ├── Services/               # Camera, speech, Ray-Ban, bridge
-│   ├── ViewModels/             # Session orchestrator
-│   └── Views/                  # UI (Apple HIG design)
-├── setup.sh                    # Interactive installer
-├── LICENSE                     # MIT
-├── CONTRIBUTING.md
-└── CODE_OF_CONDUCT.md
+Set these before `bun src/server.ts`, for example `ORCA_VISION_LANG=pt bun src/server.ts`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ORCA_VISION_LANG` | from `LANG`, else `en` | `en` or `pt` |
+| `ORCA_VISION_PORT` | `18790` | port the phone connects to |
+| `ORCA_VISION_BIND` | `0.0.0.0` | set to your Tailscale IP to stay off the local network |
+| `ORCA_VISION_TOKEN` | generated in `~/.orca-vision/token` | token the phone must present |
+| `ORCA_VISION_CONFIRM` | `on` | `off` sends without the read-back |
+| `ORCA_VISION_MAX_SPOKEN` | `450` | longest reply read aloud, in characters |
+| `ORCA_SENDER_HANDLE` | unset | an Orca terminal handle, if you run the bridge outside Orca |
+| `ORCA_BIN` | `orca` | path to the Orca CLI |
+
+If speech recognition keeps writing a bot's name differently, add spoken aliases in `~/.orca-vision/aliases.json`:
+
+```json
+{ "<bot-name>": ["how it gets transcribed", "another spelling"] }
 ```
 
 ---
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| "The bridge must run inside an Orca terminal" | Start the bridge from a terminal inside the Orca app |
+| The app says disconnected, or Test Connection fails | Same Wi-Fi on both? Is the bridge still running? Is the IP the one it printed? Did you allow **Local Network** (iPhone Settings → Orca Vision)? |
+| It works at home but not elsewhere | The IP changes per network. Use Tailscale and its fixed IP |
+| "Untrusted Developer" | Settings → General → VPN & Device Management → Trust |
+| "Failed to register bundle identifier" in Xcode | Pick a different Bundle Identifier (Part 2, Step 4) |
+| The app stopped opening after a week | Free Apple ID expiry. Plug in and press ▶ again |
+| It never understands a bot's name | Run `bun src/server.ts say "<what you said>"`, then add an alias (see Configuration) |
+| It answers in the wrong language | iPhone language and `ORCA_VISION_LANG` must match |
+| "Sent", but you never hear a reply, or "status" is empty | Run `bun src/server.ts probe` inside an Orca terminal and open an issue with the output (remove anything private) |
+| Glasses registration fails | Check Developer Mode and account verification (Part 4). If the error mentions configuration, see [Known gaps](#known-gaps) |
+
+---
+
+## Security
+
+- Whoever holds the token can give work to your bots. Treat it like a password.
+- The connection is plain `ws://`, not encrypted on its own. Prefer a private network such as Tailscale over shared Wi-Fi.
+- New Orca bots default to full access. Consider "Ask for approval" for bots you drive by voice.
+- Spoken text is passed to the Orca CLI as an argument and is never run through a shell.
+
+---
+
+## Known gaps
+
+- **Orca output formats.** Verified against a real Orca: the shape of `orca bot list --json`, and that sending needs a sender terminal. Inferred and read defensively: `orca bot chats`, `orca bot item list --status needs-you`, and `orca orchestration check` (bot replies). If one misbehaves, `bun src/server.ts probe` shows the real output.
+- **iOS build.** The Swift changes in this fork are small (speech language, default host, app name, Meta developer-mode values) but have not been compiled by the fork's author. If Xcode reports an error, please open an issue.
+- **Meta developer-mode values.** `Info.plist` ships with `MetaAppID` and `ClientToken` set to `0`, the values documented for Developer Mode. If registration fails with a configuration error, create an app in the Wearables Developer Center and put its App ID and Client Token under the `MWDAT` key in `ClaudeVision/ios/ClaudeVision/Info.plist`.
+- **Voice.** The bridge sends text only, so replies use Apple's built-in voice.
+
+---
+
+## Project layout
+
+```
+bridge/                     # runs on your Mac
+├── src/server.ts           # WebSocket server, Orca CLI calls, voice session
+├── src/parse.ts            # sentence -> intent (pure, tested)
+├── src/locales.ts          # English and Portuguese
+└── test/                   # bun test, with a simulated Orca CLI
+ClaudeVision/ios/           # the iPhone app (Swift/SwiftUI), from VisionClaude
+```
+
+Run the tests with `cd bridge && bun test`.
+
+---
+
+## Credits
+
+Orca Vision is a fork of **[VisionClaude](https://github.com/mrdulasolutions/visionclaude)** by **[@mrdulasolutions](https://github.com/mrdulasolutions)** (MIT). The iPhone app, including the Meta glasses integration, speech recognition, audio routing and interface, is their work, with small changes here.
+
+What this fork changes:
+
+- **Removed** the Claude Code channel plugin and the standalone gateway server.
+- **Added** `bridge/`, which routes speech to Orca bots through the `orca` CLI.
+- **App:** speech follows the phone's language instead of fixed English; new default host; the app is named "Orca Vision"; the original author's Meta app credentials and Apple team ID are replaced by developer-mode values.
+
+The glasses connection uses Meta's [Wearables Device Access Toolkit](https://github.com/facebook/meta-wearables-dat-ios).
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
 
 ## Disclaimer
 
-This project is not affiliated with, endorsed by, or officially connected to Anthropic, PBC, Meta Platforms, Inc., or ElevenLabs, Inc. Claude is a trademark of Anthropic. Meta, Ray-Ban, and the Meta Wearables Device Access Toolkit are trademarks of Meta Platforms, Inc. ElevenLabs is a trademark of ElevenLabs, Inc.
+This project is not affiliated with, endorsed by, or officially connected to Stably or Orca, Meta Platforms, Inc., Anthropic, PBC, or the VisionClaude authors. Meta, Ray-Ban and the Meta Wearables Device Access Toolkit are trademarks of Meta Platforms, Inc.
 
 ---
 
 <p align="center">
-Built by <a href="https://github.com/mrdulasolutions">@mrdulasolutions</a>
+Forked from <a href="https://github.com/mrdulasolutions/visionclaude">VisionClaude</a> by <a href="https://github.com/mrdulasolutions">@mrdulasolutions</a>
 </p>

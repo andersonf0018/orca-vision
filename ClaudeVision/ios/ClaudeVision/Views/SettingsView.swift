@@ -180,7 +180,7 @@ struct SettingsView: View {
                 .textCase(nil)
                 .font(.subheadline.weight(.semibold))
         } footer: {
-            Text("Enter the address of your VisionClaude gateway server. The channel token enables direct Claude Code integration.")
+            Text("Enter the IP, port and token printed by the orca-vision bridge on your Mac.")
         }
     }
 
@@ -820,7 +820,7 @@ struct RayBanInstructionsView: View {
                     Divider()
 
                     sectionHeader("Step 2: Enable Developer Mode", icon: "wrench.and.screwdriver")
-                    stepView(5, "In the Meta AI app, go to:\nSettings → Your glasses → Developer Mode")
+                    stepView(5, "In the Meta AI app, go to:\nSettings → App Info, then tap the App version number five times")
                     stepView(6, "Toggle Developer Mode ON")
                     stepView(7, "Restart your glasses:\n• Hold the button for 15 seconds to power off\n• Press the button to power back on")
 

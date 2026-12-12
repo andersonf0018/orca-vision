@@ -82,45 +82,43 @@ async function refreshBots(): Promise<boolean> {
   return true
 }
 
-function sendToBot(bot: Bot, body: string, type: MsgType): Promise<OrcaResult> {
-  // The id form stays valid when a bot is renamed.
-  const args = ['orchestration', 'send', '--to', `bot:${bot.id}`, '--type', type, '--subject', L.t.subject, '--body', body, '--json']
+/** What we sent and are waiting on: message id -> the bot and the chat (orca_session_id:...) it landed in. */
+const sent = new Map<string, { bot: Bot; chat: string }>()
+
+async function sendToBot(bot: Bot, body: string, type: MsgType): Promise<OrcaResult> {
+  // The id form stays valid when a bot is renamed. --full returns the stored message.
+  const args = ['orchestration', 'send', '--to', `bot:${bot.id}`, '--type', type, '--subject', L.t.subject, '--body', body, '--json', '--full']
   if (SENDER) args.push('--from', SENDER)
-  return orca(args)
+  const r = await orca(args)
+  const m = r.result?.message
+  if (r.ok && typeof m?.id === 'string') sent.set(m.id, { bot, chat: String(m.to_handle ?? '') })
+  return r
 }
 
-// ── Tolerant readers (these CLI output shapes are not documented) ────────────
-function findArrays(v: any, key: RegExp, out: any[][] = []): any[][] {
-  if (Array.isArray(v)) { if (v.some(x => x && typeof x === 'object' && Object.keys(x).some(k => key.test(k)))) out.push(v); v.forEach(x => findArrays(x, key, out)) }
-  else if (v && typeof v === 'object') Object.values(v).forEach(x => findArrays(x, key, out))
-  return out
-}
-function pick(o: any, key: RegExp): string | undefined {
-  if (!o || typeof o !== 'object') return
-  for (const [k, v] of Object.entries(o)) if (key.test(k) && typeof v === 'string' && v.trim()) return v.trim()
-  for (const v of Object.values(o)) if (v && typeof v === 'object' && !Array.isArray(v)) { const r = pick(v, key); if (r) return r }
-}
+// ── Readers (shapes checked against Orca 1.4.302) ────────────────────────────
 const clip = (s: string, n = MAX_SPOKEN) => { const t = s.replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + L.t.cut : t }
 const spoken = (b: Bot) => b.aliases[0] ?? b.name
 const join2 = (xs: string[], word: string) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${word} ${xs.at(-1)}`
 const names = (t: Bot[]) => t.length > 1 && t.length === bots.filter(b => !b.paused).length ? L.t.allBots : join2(t.map(spoken), L.t.and)
 
+type Chat = { id: string; title: string; lastActivityAt: number; lastAsked?: string; lastSaid?: string; home: boolean; closed: boolean }
+
 async function statusOf(bot: Bot): Promise<string> {
   const r = await orca(['bot', 'chats', '--bot', bot.name, '--json'])
-  if (!r.ok) return L.t.cantRead(spoken(bot), r.error?.code ?? 'error')
-  const chats = findArrays(r.result, /title|id/i)[0] ?? []
+  if (!r.ok || !Array.isArray(r.result?.chats)) return L.t.cantRead(spoken(bot), r.error?.code ?? 'error')
+  const chats = (r.result.chats as Chat[]).slice().sort((a, b) => b.lastActivityAt - a.lastActivityAt)
   if (!chats.length) return L.t.noChats(spoken(bot))
-  const said = chats.map(c => pick(c, /said|answer|reply|response|last.?message/i)).find(Boolean)
-  return said ? `${spoken(bot)}: ${clip(said, 220)}` : L.t.chats(spoken(bot), chats.length, clip(pick(chats[0], /title/i) ?? '-', 80))
+  const latest = chats[0]
+  return latest.lastSaid ? `${spoken(bot)}: ${clip(latest.lastSaid, 220)}` : L.t.chats(spoken(bot), chats.length, clip(latest.title, 80))
 }
 
 async function needsYou(): Promise<string> {
   const parts: string[] = []
   for (const bot of bots) {
     const r = await orca(['bot', 'item', 'list', '--status', 'needs-you', '--bot', bot.name, '--json'])
-    if (!r.ok) return L.t.needsFail(r.error?.code ?? 'error')
-    const items = findArrays(r.result, /title|summary|id/i)[0] ?? []
-    if (items.length) parts.push(L.t.needsHas(spoken(bot), items.length, items.slice(0, 3).map(i => clip(pick(i, /title|summary|subject/i) ?? '-', 80)).join('; ')))
+    if (!r.ok || !Array.isArray(r.result?.items)) return L.t.needsFail(r.error?.code ?? 'error')
+    const items = r.result.items as { title?: string }[]
+    if (items.length) parts.push(L.t.needsHas(spoken(bot), items.length, items.slice(0, 3).map(i => clip(i.title ?? '-', 80)).join('; ')))
   }
   return parts.length ? parts.join('. ') + '.' : L.t.nothingNeeds
 }
@@ -187,35 +185,58 @@ function say(text: string) {
 }
 const authed = (req: Request) => req.headers.get('authorization') === `Bearer ${TOKEN}` || new URL(req.url).searchParams.get('token') === TOKEN
 
-// Bot replies land in the sender terminal's mailbox.
+// Answers come back as mail to the sender terminal, threaded on the message we sent.
+type Mail = { id: string; from_handle: string; subject: string; body: string; type: string; thread_id: string | null }
+// Orca's own notice when a bot's turn ends without `orchestration reply` (its answer is then only in its chat).
+const ENDED_UNANSWERED = /ended its turn without/
+const NOT_TAKEN = /'s turn failed|started a new Chat before|before \S+ read (it|your)|chat was deleted before|will not be answered/
+
+/** The last thing the bot said in the chat our message landed in. */
+async function lastSaid(chat: string): Promise<string | undefined> {
+  if (!chat.startsWith('orca_session_id:')) return
+  const r = await orca(['agent', 'read', chat, '--limit', '5', '--json'])
+  const entries: { kind: string; role?: string; text?: string }[] = r.ok && Array.isArray(r.result?.entries) ? r.result.entries : []
+  return entries.findLast(e => e.kind === 'message' && e.role === 'assistant' && !!e.text)?.text
+}
+
+export async function handleMail(msg: Mail): Promise<string> {
+  const origin = msg.thread_id ? sent.get(msg.thread_id) : undefined
+  if (!origin) { log(`mail ${msg.id} is not an answer to a voice command; ignored`); return '' }
+  const who = spoken(origin.bot)
+  if (ENDED_UNANSWERED.test(msg.body)) { const said = await lastSaid(origin.chat); return said ? L.t.replied(who, clip(said)) : L.t.noAnswer(who) }
+  if (NOT_TAKEN.test(msg.body)) return L.t.noAnswer(who)
+  return L.t.replied(who, clip(msg.body))
+}
+
 const seen = new Set<string>()
 async function mailboxLoop() {
   let warned = false
+  // Our own terminal's mail is ours to consume. A borrowed handle (ORCA_SENDER_HANDLE) may belong
+  // to an agent, so only peek there and never take its mail.
+  const args = ['orchestration', 'check', '--wait', '--timeout-ms', '25000', '--json', '--full']
+  if (SENDER) args.push('--terminal', SENDER, '--peek')
   for (;;) {
-    const args = ['orchestration', 'check', '--wait', '--timeout-ms', '25000', '--json']
-    if (SENDER) args.push('--from', SENDER)
     const r = await orca(args, 40_000)
-    if (!r.ok) {
-      const timeout = /time/i.test(r.error?.code ?? '')
-      if (!timeout && !warned) { warned = true; log(`mailbox check failed: ${r.error?.code} ${r.error?.message ?? ''}`) }
-      await Bun.sleep(timeout ? 500 : 15_000)
+    if (!r.ok || !Array.isArray(r.result?.messages)) {
+      if (!warned) { warned = true; log(`mailbox check failed: ${r.error?.code} ${r.error?.message ?? ''}`) }
+      await Bun.sleep(15_000)
       continue
     }
-    for (const msg of findArrays(r.result, /^body$/i).flat()) {
-      const id = String(msg.id ?? msg.messageId ?? JSON.stringify(msg).slice(0, 200))
-      if (seen.has(id) || typeof msg.body !== 'string') continue
-      seen.add(id)
-      const meta = JSON.stringify({ ...msg, body: undefined })
-      const bot = bots.find(b => meta.includes(b.id) || meta.includes(`"${b.name}"`) || meta.includes(`bot:${b.name}`))
-      say(L.t.replied(bot ? spoken(bot) : L.t.aBot, clip(msg.body)))
+    // A wait that times out returns ok with no messages.
+    for (const msg of r.result.messages as Mail[]) {
+      if (seen.has(msg.id)) continue
+      seen.add(msg.id)
+      say(await handleMail(msg))
     }
+    // --peek leaves mail unread, so --wait returns at once while any is there.
+    await Bun.sleep(SENDER && r.result.messages.length ? 3000 : 200)
   }
 }
 
 async function probe() {
   await refreshBots()
   const bot = bots[0]?.name ?? '<bot>'
-  for (const args of [['bot', 'list', '--json'], ['bot', 'chats', '--bot', bot, '--json'], ['bot', 'item', 'list', '--status', 'needs-you', '--bot', bot, '--json'], ['orchestration', 'check', '--json']])
+  for (const args of [['bot', 'list', '--json'], ['bot', 'chats', '--bot', bot, '--json'], ['bot', 'item', 'list', '--status', 'needs-you', '--bot', bot, '--json'], ['orchestration', 'check', '--peek', '--json', '--full']])
     console.log(`\n$ orca ${args.join(' ')}\n${(await orca(args)).raw.slice(0, 4000)}`)
   console.log(`\nORCA_TERMINAL_HANDLE: ${env.ORCA_TERMINAL_HANDLE ? 'set' : 'MISSING (run inside an Orca terminal)'}`)
 }

@@ -12,17 +12,17 @@ beforeAll(async () => {
     env: { ...process.env, ORCA_BIN: join(import.meta.dir, 'mock-orca.sh'), MOCK_DIR: dir, ORCA_VISION_HOME: dir, ORCA_VISION_PORT: String(PORT), ORCA_VISION_TOKEN: 'test-token-0123456789', ORCA_VISION_LANG: 'en', ORCA_TERMINAL_HANDLE: 't1' },
     stderr: 'ignore',
   })
-  for (let i = 0; i < 40; i++) { try { await fetch(`http://localhost:${PORT}/health`); return } catch { await Bun.sleep(100) } }
+  for (let i = 0; i < 40; i++) { try { await fetch(`http://127.0.0.1:${PORT}/health`); return } catch { await Bun.sleep(100) } }
 })
 afterAll(() => proc.kill())
 
 test('rejects a wrong token', async () => {
-  expect((await fetch(`http://localhost:${PORT}/ws?token=nope`)).status).toBe(401)
+  expect((await fetch(`http://127.0.0.1:${PORT}/ws?token=nope`)).status).toBe(401)
 })
 
 test('speak, confirm, send, hear the reply', async () => {
   const got: string[] = []
-  const ws = new WebSocket(`ws://localhost:${PORT}/ws?token=test-token-0123456789`)
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws?token=test-token-0123456789`)
   ws.onmessage = e => { const m = JSON.parse(String(e.data)); if (m.type === 'reply') got.push(m.text) }
   await new Promise(r => (ws.onopen = r))
   const hostile = 'acme; rm -rf / $(whoami) how is the build?'
@@ -37,4 +37,23 @@ test('speak, confirm, send, hear the reply', async () => {
   const sent = readFileSync(join(dir, 'sent.log'), 'utf8')
   expect(sent).toContain('--to bot:id-acme --type question')
   expect(sent).toContain('rm -rf / $(whoami) how is the build?') // delivered as text, never executed
+})
+
+test('a bot that ends its turn without replying is read from its chat', async () => {
+  const got: string[] = []
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws?token=test-token-0123456789`)
+  ws.onmessage = e => { const m = JSON.parse(String(e.data)); if (m.type === 'reply') got.push(m.text) }
+  await new Promise(r => (ws.onopen = r))
+  ws.send(JSON.stringify({ text: 'ask xyz if the deploy passed' }))
+  await Bun.sleep(400)
+  ws.send(JSON.stringify({ text: 'confirm' }))
+  await Bun.sleep(1800)
+  ws.close()
+  expect(got).toEqual(['Ask xyz: if the deploy passed. Confirm?', 'Sent to xyz.', 'xyz replied: Said only in my chat.'])
+})
+
+test('status reads the most recent chat; needs-you reads item titles', async () => {
+  const post = async (text: string) => (await (await fetch(`http://127.0.0.1:${PORT}/message`, { method: 'POST', headers: { authorization: 'Bearer test-token-0123456789' }, body: JSON.stringify({ text }) })).json() as { reply: string }).reply
+  expect(await post('status of acme')).toBe('acme: Build is green.')
+  expect(await post('what needs me')).toBe('chief has 1: Approve the release.')
 })

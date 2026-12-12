@@ -46,7 +46,7 @@ O **Orca Vision** permite falar com seus bots do [Orca](https://github.com/stabl
 - **Confirmação por voz** antes de enviar, para um nome mal entendido não cair no bot errado.
 - **Português e inglês** de fábrica. Outro idioma é uma entrada em `bridge/src/locales.ts`.
 
-> **Estado: inicial.** O bridge foi testado com uma CLI do Orca simulada, e as mudanças no app iOS deste fork ainda não foram compiladas pelo autor do fork. Veja [Limitações conhecidas](#limitações-conhecidas).
+> **Estado: inicial.** A leitura que o bridge faz da CLI do Orca foi conferida num Orca real, mas ele ainda não foi usado a partir do celular, e as mudanças no app iOS deste fork ainda não foram compiladas pelo autor do fork. Veja [Limitações conhecidas](#limitações-conhecidas).
 
 ---
 
@@ -278,7 +278,7 @@ Se o reconhecimento de fala insiste em escrever o nome de um bot de outro jeito,
 
 ## Limitações conhecidas
 
-- **Formatos de saída do Orca.** Verificado num Orca real: o formato do `orca bot list --json` e a exigência de terminal remetente. Inferidos e lidos de forma tolerante: `orca bot chats`, `orca bot item list --status needs-you` e `orca orchestration check` (respostas dos bots). Se algum falhar, `bun src/server.ts probe` mostra a saída real.
+- **Formatos de saída do Orca.** Conferidos num Orca real (1.4.302): `orca bot list`, `orca bot chats`, `orca bot item list`, um `orca orchestration send` bem-sucedido e a mensagem que volta pelo `orca orchestration check`. Duas coisas não foram vistas ao vivo: uma linha de item (nenhum bot tinha item aberto; só o `title` é lido) e uma mensagem escrita por um bot com `orca orchestration reply`. No teste, a configuração do próprio bot bloqueou esse comando, então o Orca mandou o aviso "ended its turn without answering"; nesse caso o bridge lê a última mensagem do bot no chat dele com `orca agent read`. Se algo falhar, `bun src/server.ts probe` mostra a saída real.
 - **Compilação do iOS.** As mudanças em Swift deste fork são pequenas (idioma da fala, host padrão, nome do app, valores de modo desenvolvedor da Meta), mas não foram compiladas pelo autor do fork. Se o Xcode acusar erro, abra uma issue.
 - **Valores de modo desenvolvedor da Meta.** O `Info.plist` vem com `MetaAppID` e `ClientToken` iguais a `0`, os valores documentados para o Modo Desenvolvedor. Se o registro falhar com erro de configuração, crie um app no Wearables Developer Center e coloque o App ID e o Client Token dele na chave `MWDAT` de `ClaudeVision/ios/ClaudeVision/Info.plist`.
 - **Voz.** O bridge envia só texto, então as respostas usam a voz embutida da Apple.

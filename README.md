@@ -46,7 +46,7 @@ Glasses / iPhone  ──→  Orca Vision app  ──→  bridge on your Mac  ─
 - **Confirmation by voice** before anything is sent, so a misheard name can't reach the wrong bot.
 - **English and Portuguese** out of the box. Another language is one entry in `bridge/src/locales.ts`.
 
-> **Status: early.** The bridge is tested against a simulated Orca CLI, and the iOS changes in this fork have not been compiled by the fork's author yet. See [Known gaps](#known-gaps).
+> **Status: early.** The bridge's reading of the Orca CLI was checked against a real Orca, but it has not been driven from the phone yet, and the iOS changes in this fork have not been compiled by the fork's author. See [Known gaps](#known-gaps).
 
 ## Contents
 
@@ -294,7 +294,7 @@ If speech recognition keeps writing a bot's name differently, add spoken aliases
 
 ## Known gaps
 
-- **Orca output formats.** Verified against a real Orca: the shape of `orca bot list --json`, and that sending needs a sender terminal. Inferred and read defensively: `orca bot chats`, `orca bot item list --status needs-you`, and `orca orchestration check` (bot replies). If one misbehaves, `bun src/server.ts probe` shows the real output.
+- **Orca output formats.** Checked against a real Orca (1.4.302): `orca bot list`, `orca bot chats`, `orca bot item list`, a successful `orca orchestration send`, and the mail that comes back through `orca orchestration check`. Two things were not seen live: an item row (no bot had an open item; only `title` is read) and mail written by a bot with `orca orchestration reply`. In the test, the bot's own setup blocked that command, so Orca sent its "ended its turn without answering" notice; the bridge then reads the bot's last message from its chat with `orca agent read`. If something misbehaves, `bun src/server.ts probe` shows the real output.
 - **iOS build.** The Swift changes in this fork are small (speech language, default host, app name, Meta developer-mode values) but have not been compiled by the fork's author. If Xcode reports an error, please open an issue.
 - **Meta developer-mode values.** `Info.plist` ships with `MetaAppID` and `ClientToken` set to `0`, the values documented for Developer Mode. If registration fails with a configuration error, create an app in the Wearables Developer Center and put its App ID and Client Token under the `MWDAT` key in `ClaudeVision/ios/ClaudeVision/Info.plist`.
 - **Voice.** The bridge sends text only, so replies use Apple's built-in voice.

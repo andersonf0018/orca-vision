@@ -79,11 +79,11 @@ const en: Locale = {
 
 const pt: Locale = {
   speech: 'pt-BR',
-  filler: ['fala', 'falar', 'fale', 'diz', 'dizer', 'diga', 'pede', 'pedir', 'peca', 'pergunta', 'perguntar', 'pergunte', 'manda', 'mandar', 'mande', 'avisa', 'avisar', 'avise', 'com', 'pro', 'pra', 'para', 'ao', 'a', 'o', 'os', 'as', 'bot', 'bots', 'cliente', 'do', 'da', 'ei', 'oi', 'orca'],
+  filler: ['fala', 'falar', 'fale', 'diz', 'dizer', 'diga', 'pede', 'pedir', 'peca', 'pergunta', 'perguntar', 'pergunte', 'manda', 'mandar', 'mande', 'avisa', 'avisar', 'avise', 'com', 'pro', 'pra', 'para', 'ao', 'a', 'o', 'os', 'as', 'bot', 'bots', 'bote', 'botes', 'cliente', 'do', 'da', 'ei', 'oi', 'orca'],
   ask: ['pergunta', 'perguntar', 'pergunte'],
   all: ['todos', 'todas', 'geral'],
   allSkip: ['os', 'as', 'meus'],
-  afterName: ['bot', 'bots', 'que'],
+  afterName: ['bot', 'bots', 'bote', 'botes', 'que'],
   letters: { a: 'a', b: 'be', c: 'ce', d: 'de', e: 'e', f: 'efe', g: 'ge', h: 'aga', i: 'i', j: 'jota', k: 'ca', l: 'ele', m: 'eme', n: 'ene', o: 'o', p: 'pe', q: 'que', r: 'erre', s: 'esse', t: 'te', u: 'u', v: 've', w: 'dablio', x: 'xis', y: 'ipsilon', z: 'ze' },
   re: {
     confirm: /^(confirma|confirmo|confirmar|confirmado|sim|pode mandar|pode enviar|manda|envia|isso)\b/,
@@ -91,7 +91,7 @@ const pt: Locale = {
     help: /^(ajuda|comandos)\b/,
     repeat: /^(repete|repita|repetir)\b/,
     needs: /(precisa de mim|pendencias|pendentes|aprovacoes)/,
-    list: /^(lista|listar|quais)\b.*\bbots?\b/,
+    list: /^(lista|listar|listas|quais)\b.*\b(bots?|botes?|robos?)\b/, // speech writes "bots" as "botes"
     status: /^(status|resumo|situacao)\b/,
     image: /\b(olha|veja|ve isso|foto|imagem|estou vendo|na minha frente)\b/,
   },

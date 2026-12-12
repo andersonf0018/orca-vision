@@ -46,7 +46,7 @@ O **Orca Vision** permite falar com seus bots do [Orca](https://github.com/stabl
 - **Confirmação por voz** antes de enviar, para um nome mal entendido não cair no bot errado.
 - **Português e inglês** de fábrica. Outro idioma é uma entrada em `bridge/src/locales.ts`.
 
-> **Estado: inicial.** A leitura que o bridge faz da CLI do Orca foi conferida num Orca real, mas ele ainda não foi usado a partir do celular, e as mudanças no app iOS deste fork ainda não foram compiladas pelo autor do fork. Veja [Limitações conhecidas](#limitações-conhecidas).
+> **Estado: inicial.** O bridge foi conferido num Orca real e o app compila, mas os dois ainda não foram usados juntos a partir de um celular nem com os óculos. Veja [Limitações conhecidas](#limitações-conhecidas).
 
 ---
 
@@ -79,7 +79,9 @@ git clone https://github.com/andersonf0018/orca-vision.git
 
 **2. Abra um terminal dentro do Orca**
 
-Isto é importante. O Orca só aceita mensagens para bots quando elas vêm de um terminal dele. Abra o app do Orca, abra qualquer workspace e use um terminal ali (não o Terminal.app nem o iTerm).
+Este é o jeito mais simples: o Orca só aceita mensagens para bots vindas de um terminal dele. Abra o app do Orca, abra qualquer workspace e use um terminal ali.
+
+Também dá para iniciar o bridge pelo Terminal.app ou iTerm. Nesse caso ele abre no Orca uma aba de terminal chamada "Orca Vision" e envia por ela; deixe essa aba aberta.
 
 **3. Inicie**
 
@@ -118,12 +120,12 @@ Abra a **App Store** no Mac, procure **Xcode** e instale. Abra uma vez. Se ele o
 ### Passo 2: Abrir o projeto
 
 ```bash
-open caminho/para/orca-vision/ClaudeVision/ios/ClaudeVision.xcodeproj
+open caminho/para/orca-vision/ios/OrcaVision.xcodeproj
 ```
 
-O Xcode abre e começa a baixar sozinho a biblioteca dos óculos da Meta. Aparece "Resolving Package Graph" ou "Fetching" no topo da janela. Espere terminar.
+Abra esse arquivo, não a pasta: se a barra lateral do Xcode mostrar uma lista de pastas embaixo de "Files", você abriu a pasta.
 
-(A pasta ainda se chama `ClaudeVision`, nome do projeto original. É assim mesmo.)
+O Xcode começa a baixar sozinho a biblioteca dos óculos da Meta. Aparece "Resolving Package Graph" ou "Fetching" no topo da janela. Espere terminar.
 
 ### Passo 3: Entrar com seu Apple ID
 
@@ -131,14 +133,16 @@ Na barra de menus: **Xcode → Settings → Accounts**. Clique no **+** embaixo 
 
 ### Passo 4: Dizer ao Xcode que o app é seu
 
-1. Na barra lateral esquerda, clique no ícone azul **ClaudeVision**, bem no topo.
-2. No painel do meio, em **TARGETS**, clique em **ClaudeVision**.
+1. Na barra lateral esquerda, clique no ícone azul **OrcaVision**, bem no topo.
+2. No painel do meio, em **TARGETS**, clique em **OrcaVision**.
 3. Clique na aba **Signing & Capabilities**.
 4. Marque **Automatically manage signing**.
 5. Em **Team**, escolha seu nome. Com Apple ID gratuito aparece como "Seu Nome (Personal Team)".
-6. Em **Bundle Identifier**, troque `com.claudevision.app` por algo seu, por exemplo `com.seunome.orcavision`. Precisa ser único no mundo, então use seu nome.
+6. Em **Bundle Identifier**, troque `com.example.orcavision` por algo seu, por exemplo `com.seunome.orcavision`. Precisa ser único no mundo, então use seu nome.
 
-Se ficar um erro vermelho abaixo do menu Team, leia: quase sempre é o bundle identifier que ainda está com o valor original.
+Um aviso dizendo "no devices" some quando o iPhone é conectado (Passo 5). Qualquer outro erro vermelho embaixo do menu Team quase sempre é o bundle identifier: escolha outro.
+
+> **Se você vai enviar mudanças para o GitHub**, não use os dois campos acima: o Xcode gravaria o ID do seu time no arquivo do projeto. Copie `ios/Local.xcconfig.example` para `ios/Local.xcconfig`, ponha ali o ID do time e o bundle identifier, e reabra o projeto. Esse arquivo é ignorado pelo git.
 
 ### Passo 5: Preparar o iPhone
 
@@ -168,19 +172,19 @@ Quando o app pedir, **permita** microfone, reconhecimento de fala, câmera, rede
 O celular e o Mac precisam estar no **mesmo Wi-Fi** (ou na mesma rede [Tailscale](https://tailscale.com)).
 
 1. No app, toque na **engrenagem** para abrir Settings.
-2. Em **Gateway Connection**, preencha:
+2. Em **Bridge**, preencha:
 
    | Campo | Valor |
    |---|---|
    | **Host** | o IP que o bridge mostrou, por exemplo `192.168.1.20` |
    | **Port** | `18790` |
-   | **Channel Token** | o token que o bridge mostrou |
+   | **Token** | o token que o bridge mostrou |
 
 3. Toque em **Test Connection**, depois **Connect**, depois **Done**.
 
 Agora toque no microfone e diga **"listar bots"**. O app deve ler os nomes dos seus bots. Se leu, tudo até aqui funciona. Tente um pedido real: diga o nome de um bot e uma pergunta, depois "confirma".
 
-O app ouve e fala no **idioma do iPhone** (Ajustes → Geral → Idioma e Região). Inicie o bridge no mesmo idioma. A interface do app continua em inglês.
+O app ouve e fala no **idioma do iPhone** (Ajustes → Geral → Idioma e Região), e o bridge acompanha. Para usar outro idioma sem mexer no telefone, escolha no app: **Settings → Voice & Speech → Language**. A interface do app continua em inglês.
 
 ---
 
@@ -233,13 +237,16 @@ Defina antes do `bun src/server.ts`, por exemplo `ORCA_VISION_LANG=pt bun src/se
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `ORCA_VISION_LANG` | do `LANG`, senão `en` | `en` ou `pt` |
+| `ORCA_VISION_LANG` | do `LANG`, senão `en` | `en` ou `pt`; vale até o app informar o idioma do iPhone |
 | `ORCA_VISION_PORT` | `18790` | porta em que o celular conecta |
 | `ORCA_VISION_BIND` | `0.0.0.0` | use seu IP do Tailscale para ficar fora da rede local |
 | `ORCA_VISION_TOKEN` | gerado em `~/.orca-vision/token` | token que o celular apresenta |
 | `ORCA_VISION_CONFIRM` | `on` | `off` envia sem pedir confirmação |
 | `ORCA_VISION_MAX_SPOKEN` | `450` | maior resposta lida em voz alta, em caracteres |
-| `ORCA_SENDER_HANDLE` | vazio | handle de um terminal do Orca, se rodar o bridge fora dele |
+| `ORCA_VISION_TTS` | vazio | `say` faz o Mac ler as respostas com a voz dele e o app toca o áudio (só macOS) |
+| `ORCA_VISION_TTS_VOICE` | uma voz no idioma da resposta | nome de uma voz de `say -v '?'` |
+| `ORCA_SENDER_HANDLE` | vazio | handle de um terminal do Orca já existente para enviar; o bridge só espia o correio dele |
+| `ORCA_VISION_WORKTREE` | `active` | workspace da aba "Orca Vision" que o bridge abre quando iniciado fora do Orca |
 | `ORCA_BIN` | `orca` | caminho da CLI do Orca |
 
 Se o reconhecimento de fala insiste em escrever o nome de um bot de outro jeito, adicione apelidos em `~/.orca-vision/aliases.json`:
@@ -254,14 +261,14 @@ Se o reconhecimento de fala insiste em escrever o nome de um bot de outro jeito,
 
 | O que aparece | O que fazer |
 |---|---|
-| "O bridge precisa rodar dentro de um terminal do Orca" | Inicie o bridge num terminal dentro do app do Orca |
+| "O bridge precisa rodar dentro de um terminal do Orca" | O bridge não conseguiu abrir a própria aba no Orca. O Orca está aberto? Senão, inicie o bridge num terminal dentro do app do Orca |
 | O app mostra desconectado, ou Test Connection falha | Mesmo Wi-Fi nos dois? O bridge ainda está rodando? O IP é o que ele mostrou? Você permitiu **Rede Local** (Ajustes do iPhone → Orca Vision)? |
 | Funciona em casa e não em outro lugar | O IP muda a cada rede. Use o Tailscale e o IP fixo dele |
 | "Desenvolvedor Não Confiável" | Ajustes → Geral → VPN e Gerenciamento de Dispositivos → Confiar |
 | "Failed to register bundle identifier" no Xcode | Escolha outro Bundle Identifier (Parte 2, Passo 4) |
 | O app parou de abrir depois de uma semana | Validade do Apple ID gratuito. Ligue o cabo e aperte ▶ de novo |
 | Nunca entende o nome de um bot | Rode `bun src/server.ts say "<o que você falou>"` e adicione um apelido (veja Configuração) |
-| Responde no idioma errado | O idioma do iPhone e o `ORCA_VISION_LANG` precisam ser iguais |
+| Responde no idioma errado | O bridge segue o idioma do iPhone; só existem `en` e `pt`, e qualquer outro cai no `ORCA_VISION_LANG` |
 | Diz "Enviado" mas a resposta nunca vem, ou "status" vem vazio | Rode `bun src/server.ts probe` num terminal do Orca e abra uma issue com a saída (remova o que for privado) |
 | O registro dos óculos falha | Confira o Modo Desenvolvedor e a verificação da conta (Parte 4). Se o erro falar de configuração, veja [Limitações conhecidas](#limitações-conhecidas) |
 
@@ -279,9 +286,10 @@ Se o reconhecimento de fala insiste em escrever o nome de um bot de outro jeito,
 ## Limitações conhecidas
 
 - **Formatos de saída do Orca.** Conferidos num Orca real (1.4.302): `orca bot list`, `orca bot chats`, `orca bot item list`, um `orca orchestration send` bem-sucedido e a mensagem que volta pelo `orca orchestration check`. Duas coisas não foram vistas ao vivo: uma linha de item (nenhum bot tinha item aberto; só o `title` é lido) e uma mensagem escrita por um bot com `orca orchestration reply`. No teste, a configuração do próprio bot bloqueou esse comando, então o Orca mandou o aviso "ended its turn without answering"; nesse caso o bridge lê a última mensagem do bot no chat dele com `orca agent read`. Se algo falhar, `bun src/server.ts probe` mostra a saída real.
-- **Compilação do iOS.** As mudanças em Swift deste fork são pequenas (idioma da fala, host padrão, nome do app, valores de modo desenvolvedor da Meta), mas não foram compiladas pelo autor do fork. Se o Xcode acusar erro, abra uma issue.
-- **Valores de modo desenvolvedor da Meta.** O `Info.plist` vem com `MetaAppID` e `ClientToken` iguais a `0`, os valores documentados para o Modo Desenvolvedor. Se o registro falhar com erro de configuração, crie um app no Wearables Developer Center e coloque o App ID e o Client Token dele na chave `MWDAT` de `ClaudeVision/ios/ClaudeVision/Info.plist`.
-- **Voz.** O bridge envia só texto, então as respostas usam a voz embutida da Apple.
+- **App iOS.** Compila para o simulador no Xcode (sem assinatura), com o toolkit da Meta fixado na 0.5.0, a versão para a qual o código dos óculos foi escrito. O toolkit 0.6 em diante mudou essa API, então a versão fica fixada até o `RayBanManager.swift` ser migrado. O app ainda não foi executado num celular, e o toolkit 0.5.0 não foi testado com o app Meta AI e o firmware de hoje.
+- **Valores de modo desenvolvedor da Meta.** Não testado nos óculos. O `Info.plist` vem com `MetaAppID` e `ClientToken` iguais a `0`, o valor de Modo Desenvolvedor documentado para o toolkit 0.5.0, que este projeto fixa. O app de exemplo atual da Meta (toolkit 1.x) deixa os dois vazios e diz que o Modo Desenvolvedor não precisa de credenciais. Se o registro falhar com erro de configuração, tente strings vazias; se continuar falhando, crie um app no Wearables Developer Center e coloque o App ID e o Client Token na chave `MWDAT` de `ios/OrcaVision/Info.plist`.
+- **Bots que não respondem por correio.** Se a configuração do bot bloqueia `orca orchestration reply`, o bridge lê a última mensagem do bot no chat, então você ouve o que o bot disse por último ali.
+- **Aprovar pedidos dos bots por voz.** Ainda não dá: esta CLI do Orca não tem comando para responder ao cartão de aprovação de um bot.
 
 ---
 
@@ -293,7 +301,7 @@ O que este fork muda:
 
 - **Removeu** o plugin de canal do Claude Code e o servidor gateway.
 - **Adicionou** `bridge/`, que encaminha a fala para os bots do Orca pela CLI `orca`.
-- **App:** a fala segue o idioma do celular em vez de inglês fixo; novo host padrão; o app se chama "Orca Vision"; as credenciais do app Meta e o Team ID da Apple do autor original foram trocados por valores de modo desenvolvedor.
+- **App:** renomeado para Orca Vision, com ícone próprio; saíram os "modos" de especialista, a leitura de QR code e o fallback REST; a fala segue o idioma do celular ou o escolhido em Settings; as credenciais do app Meta e o Team ID da Apple do autor original foram trocados por valores de modo desenvolvedor e por um arquivo de configuração local, ignorado pelo git.
 
 A conexão com os óculos usa o [Wearables Device Access Toolkit](https://github.com/facebook/meta-wearables-dat-ios) da Meta.
 

@@ -5,10 +5,15 @@ bun.lock
 **/.DS_Store
 
 # Xcode
-ClaudeVision/ios/build/
-ClaudeVision/ios/ClaudeVision.xcodeproj/project.xcworkspace/xcuserdata/
-ClaudeVision/ios/ClaudeVision.xcodeproj/xcuserdata/
+ios/build/
+ios/**/xcuserdata/
 DerivedData/
 *.xcuserstate
 *.ipa
 *.dSYM.zip
+
+# Your own Apple team and bundle identifier (see ios/Local.xcconfig.example)
+ios/Local.xcconfig
+
+# Local tool caches
+graft/

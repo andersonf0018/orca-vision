@@ -1,0 +1,10 @@
+// Build settings shared by everyone.
+//
+// Your Apple team and your own bundle identifier do NOT go here: this file is
+// public. Copy Local.xcconfig.example to Local.xcconfig (ignored by git) and
+// fill them in there.
+
+DEVELOPMENT_TEAM =
+PRODUCT_BUNDLE_IDENTIFIER = com.example.orcavision
+
+#include? "Local.xcconfig"

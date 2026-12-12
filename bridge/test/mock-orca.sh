@@ -12,9 +12,11 @@ case "$1 $2" in
   bot=$(arg --bot "$@")
   if [ "$bot" = "chief" ]; then items='[{"number":1,"title":"Approve the release","status":"needs-you"}]'; else items='[]'; fi
   echo '{"id":"r3","ok":true,"result":{"botId":"id","botName":"'"$bot"'","items":'"$items"',"counts":{}},"_meta":{"runtimeId":"rt"}}';;
+"terminal show") echo '{"id":"r7","ok":false,"error":{"code":"terminal_not_found","message":"m"}}'; exit 1;;
+"terminal create") echo '{"id":"r8","ok":true,"result":{"terminal":{"processId":1,"handle":"term_mock","tabId":"t","title":"Orca Vision","surface":"visible"}},"_meta":{"runtimeId":"rt"}}';;
 "agent read") echo '{"id":"r6","ok":true,"result":{"orcaSessionId":"x","kind":"chat","agent":"claude","source":"chat","entries":[{"kind":"tool","name":"Bash","state":"failed"},{"kind":"message","role":"assistant","text":"Said only in my chat."}],"limited":true,"state":"done"},"_meta":{"runtimeId":"rt"}}';;
 "orchestration send")
-  if [ -z "$ORCA_TERMINAL_HANDLE" ]; then echo '{"id":"local","ok":false,"error":{"code":"no_active_sender_terminal","message":"m"}}'; echo "error: no_active_sender_terminal" >&2; exit 1; fi
+  if [ -z "$ORCA_TERMINAL_HANDLE" ] && [ -z "$(arg --from "$@")" ]; then echo '{"id":"local","ok":false,"error":{"code":"no_active_sender_terminal","message":"m"}}'; echo "error: no_active_sender_terminal" >&2; exit 1; fi
   printf '%s\n' "$*" >> "$MOCK_DIR/sent.log"
   id="msg_$(wc -l < "$MOCK_DIR/sent.log" | tr -d ' ')"; to=$(arg --to "$@"); chat="orca_session_id:chat-${to#bot:}"
   echo "$id $to $chat" >> "$MOCK_DIR/queue"

@@ -1,0 +1,10 @@
+// Copy this file to Local.xcconfig and fill in your own values.
+// Local.xcconfig is ignored by git, so they never leave your Mac.
+
+// Your Apple Team ID: 10 characters, shown at
+// https://developer.apple.com/account under "Membership details", or in
+// Xcode > Settings > Accounts > your Apple ID > the team's row.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Any identifier that is unique in the world. Use your own name.
+PRODUCT_BUNDLE_IDENTIFIER = com.yourname.orcavision

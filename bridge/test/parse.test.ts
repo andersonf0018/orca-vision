@@ -27,4 +27,9 @@ describe('pt', () => {
   test('todos', () => expect(p('todos os bots parem as rondas').body).toBe('parem as rondas'))
   test('confirma', () => { expect(p('confirma', true).kind).toBe('confirm'); expect(p('cancela', true).kind).toBe('cancel') })
   test('status do bot', () => expect(p('status do xyz').targets[0].name).toBe('xyz-bot'))
+  test('como a fala escreve', () => {
+    expect(p('Listar botes').kind).toBe('list')
+    const i = p('Bote da Acmi'); expect(i.kind).toBe('target_only'); expect(i.targets[0].name).toBe('acme-bot')
+    const t = p('Todos'); expect(t.kind).toBe('target_only'); expect(t.targets.length).toBe(3)
+  })
 })

@@ -158,7 +158,12 @@ struct ContentView: View {
                                 colors: [.orcaAccent.opacity(0.6), .orcaAccent.opacity(0.2)],
                                 startPoint: .top, endPoint: .bottom
                             ))
-                        if viewModel.frameSourceStatus.isConnected {
+                        if !viewModel.config.glassesCameraEnabled {
+                            Text("Glasses: microphone and speakers only.\nTheir camera is free for your own photos.")
+                                .font(.subheadline)
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(.secondary)
+                        } else if viewModel.frameSourceStatus.isConnected {
                             ProgressView()
                                 .tint(.orcaAccent)
                                 .scaleEffect(1.1)

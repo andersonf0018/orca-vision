@@ -121,6 +121,27 @@ class AudioDataPlayer: NSObject, AVAudioPlayerDelegate {
 
 // MARK: - Speech Manager
 
+/// When the microphone last picked up sound loud enough to be a voice. Written on the audio thread.
+private final class VoiceMeter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last = Date.distantPast
+    private var floor: Float = 0.01   // running estimate of the room's noise
+
+    func feed(_ buffer: AVAudioPCMBuffer) {
+        guard let data = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
+        var sum: Float = 0
+        let n = Int(buffer.frameLength)
+        for i in 0..<n { sum += data[i] * data[i] }
+        let rms = (sum / Float(n)).squareRoot()
+        lock.lock()
+        if rms > max(floor * 3, 0.008) { last = Date() } else { floor = floor * 0.95 + rms * 0.05 }
+        lock.unlock()
+    }
+
+    var sinceVoice: TimeInterval { lock.lock(); defer { lock.unlock() }; return Date().timeIntervalSince(last) }
+    func reset() { lock.lock(); last = .distantPast; lock.unlock() }
+}
+
 @MainActor
 class SpeechManager: NSObject, ObservableObject {
     // STT state
@@ -142,7 +163,7 @@ class SpeechManager: NSObject, ObservableObject {
     }
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
-    private let audioEngine = AVAudioEngine()
+    private var audioEngine = AVAudioEngine()
 
     // TTS — ElevenLabs (direct REST, no package)
     private var elevenLabsClient: ElevenLabsTTSClient?
@@ -154,7 +175,13 @@ class SpeechManager: NSObject, ObservableObject {
     // Pause detection
     private var silenceTimer: Timer?
     private var pauseThreshold: TimeInterval = 1.5
+    private let voiceMeter = VoiceMeter()
+    private var lastWordAt = Date.distantPast
+    /// Called with a complete request, after the speaker stopped.
     var onSpeechPause: ((String) -> Void)?
+    /// Asked at every pause: the request to act on, or nil to keep listening
+    /// (nothing for us yet, or only the wake word so far). Without it, every pause is a request.
+    var requestIn: ((String) -> String?)?
     /// Recognition stopped by itself (an error, or Apple's time limit), not because we asked.
     var onListeningEnded: (() -> Void)?
     var onSpeechFinished: (() -> Void)?
@@ -209,8 +236,9 @@ class SpeechManager: NSObject, ObservableObject {
         // Reconfigure audio session for recording
         try? AudioSessionManager.shared.configureForVoiceChat()
 
-        // Reset audio engine to pick up current route (iPhone mic vs Bluetooth)
-        audioEngine.reset()
+        // A new engine each time: one that was created on another audio route (iPhone mic,
+        // then the glasses over Bluetooth) keeps the old hardware format and fails to start.
+        audioEngine = AVAudioEngine()
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
@@ -233,18 +261,30 @@ class SpeechManager: NSObject, ObservableObject {
                          userInfo: [NSLocalizedDescriptionKey: "Audio input not ready — try again"])
         }
 
-        inputNode.installTap(onBus: 0, bufferSize: 4096, format: recordingFormat) { [weak self] buffer, _ in
+        let meter = voiceMeter
+        meter.reset()
+        inputNode.installTap(onBus: 0, bufferSize: 4096, format: nil) { [weak self] buffer, _ in
+            meter.feed(buffer)
             self?.recognitionRequest?.append(buffer)
         }
 
         audioEngine.prepare()
-        try audioEngine.start()
+        do {
+            try audioEngine.start()
+        } catch {
+            inputNode.removeTap(onBus: 0)
+            recognitionRequest = nil
+            print("[Speech] Engine did not start: \(error)")
+            throw error
+        }
 
         recognitionTask = speechRecognizer?.recognitionTask(with: request) { [weak self] result, error in
             Task { @MainActor in
                 guard let self else { return }
                 if let result {
-                    self.transcribedText = result.bestTranscription.formattedString
+                    let heard = result.bestTranscription.formattedString
+                    if heard != self.transcribedText { self.lastWordAt = Date() }
+                    self.transcribedText = heard
                     self.resetSilenceTimer()
                     if result.isFinal { self.handleFinalResult() }
                 }
@@ -271,25 +311,41 @@ class SpeechManager: NSObject, ObservableObject {
         isListening = false
     }
 
-    private func resetSilenceTimer() {
+    private func resetSilenceTimer(after delay: TimeInterval? = nil) {
         silenceTimer?.invalidate()
-        silenceTimer = Timer.scheduledTimer(withTimeInterval: pauseThreshold, repeats: false) { [weak self] _ in
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: delay ?? pauseThreshold, repeats: false) { [weak self] _ in
             Task { @MainActor in self?.handleSpeechPause() }
         }
     }
 
+    /// Idle speech (no wake word) is dropped once it gets this long, to start a clean session.
+    private static let idleWords = 60
+
     private func handleSpeechPause() {
-        let text = transcribedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        stopListening()
-        onSpeechPause?(text)
+        guard isListening else { return }
+        // The recognizer writes words in bursts, so a gap between them is not the end of the
+        // sentence. While the mic still hears a voice, wait, up to 2.5 s past the last word.
+        if voiceMeter.sinceVoice < 0.7, Date().timeIntervalSince(lastWordAt) < pauseThreshold + 2.5 {
+            resetSilenceTimer(after: 0.4)
+            return
+        }
+        deliver(final: false)
     }
 
-    private func handleFinalResult() {
+    private func handleFinalResult() { deliver(final: true) }
+
+    private func deliver(final: Bool) {
         let text = transcribedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        stopListening()
-        onSpeechPause?(text)
+        let request: String? = text.isEmpty ? nil : (requestIn.map { $0(text) } ?? text)
+        if let request, !request.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            stopListening()
+            onSpeechPause?(request)
+        } else if final || text.split(separator: " ").count > Self.idleWords {
+            // Nothing for us, and the session is over or too long: start a fresh one.
+            stopListening()
+            onListeningEnded?()
+        }
+        // Otherwise keep the same session open: the next word restarts the pause timer.
     }
 
     // MARK: - TTS

@@ -14,7 +14,7 @@ enum SpeechLanguage {
 
 /// Finds the wake word at the start of what was heard.
 enum WakeWord {
-    private static let greetings: Set<String> = ["hey", "hei", "ei", "ey", "hi", "oi", "ola", "ok", "okay", "e"]
+    private static let greetings: Set<String> = ["hey", "hei", "ei", "ey", "hi", "oi", "ola", "ok", "okay", "e", "rei", "ray", "hay", "ai", "ie"]
 
     private static func words(_ s: String) -> [String] {
         s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
@@ -38,19 +38,24 @@ enum WakeWord {
         return row[b.count]
     }
 
-    /// The request without "hey <wake word>", or nil when the sentence does not start with it.
+    /// What was said after the last "hey <wake word>" in the text: "" when nothing followed yet,
+    /// nil when the wake word is not there. At the very start the greeting is optional ("Orca, ...");
+    /// in the middle of other speech it is required, so talking about orcas does not wake the app.
     /// One letter of slack, because speech recognition writes "Orca" as "orka" or "horca".
-    static func strip(_ wakeWord: String, from text: String) -> String? {
+    static func request(after wakeWord: String, in text: String) -> String? {
         let wake = words(wakeWord)
         guard !wake.isEmpty else { return text }
         let original = text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-        var start = 0
-        while start < original.count, start < 2, let w = words(original[start]).first, greetings.contains(w) { start += 1 }
-        guard start + wake.count <= original.count else { return nil }
-        let heard = original[start..<(start + wake.count)].map { words($0).joined() }.joined(separator: " ")
+        let flat = original.map { words($0).joined() }
         let wanted = wake.joined(separator: " ")
-        guard distance(heard, wanted) <= (wanted.count >= 4 ? 1 : 0) else { return nil }
-        return original[(start + wake.count)...].joined(separator: " ")
+        guard flat.count >= wake.count else { return nil }
+        for i in stride(from: flat.count - wake.count, through: 0, by: -1) {
+            let heard = flat[i..<(i + wake.count)].joined(separator: " ")
+            guard distance(heard, wanted) <= (wanted.count >= 4 ? 1 : 0) else { continue }
+            guard i == 0 || greetings.contains(flat[i - 1]) else { continue }
+            return original[(i + wake.count)...].joined(separator: " ")
+        }
+        return nil
     }
 }
 
@@ -68,6 +73,9 @@ struct AppConfig: Codable {
     /// ("Hey Orca, ..."), or comes right after the app spoke or the mic was tapped.
     var wakeWordEnabled: Bool = true
     var wakeWord: String = "Orca"
+    /// Off: in glasses mode the app uses only the glasses' microphone and speakers, and their
+    /// camera stays free for photos and video. On: the app streams the glasses' camera.
+    var glassesCameraEnabled: Bool = false
 
     init() {}
 
@@ -85,6 +93,7 @@ struct AppConfig: Codable {
         elevenLabsVoiceId = try c.decodeIfPresent(String.self, forKey: .elevenLabsVoiceId) ?? d.elevenLabsVoiceId
         wakeWordEnabled = try c.decodeIfPresent(Bool.self, forKey: .wakeWordEnabled) ?? d.wakeWordEnabled
         wakeWord = try c.decodeIfPresent(String.self, forKey: .wakeWord) ?? d.wakeWord
+        glassesCameraEnabled = try c.decodeIfPresent(Bool.self, forKey: .glassesCameraEnabled) ?? d.glassesCameraEnabled
     }
 
     var baseURL: URL {

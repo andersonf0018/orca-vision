@@ -191,6 +191,11 @@ struct SettingsView: View {
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
 
             HStack(spacing: 14) {
+                settingIcon("eyeglasses", color: .purple)
+                Toggle("Use Glasses Camera", isOn: $config.glassesCameraEnabled)
+            }
+
+            HStack(spacing: 14) {
                 settingIcon("camera.badge.ellipsis", color: .purple)
                 Text("Status")
                 Spacer()
@@ -234,7 +239,7 @@ struct SettingsView: View {
                 .textCase(nil)
                 .font(.subheadline.weight(.semibold))
         } footer: {
-            Text("A frame goes to your Mac with each request. The bridge keeps it, and passes it to the bot, only when you say \"look\", \"photo\" or \"image\".")
+            Text("A frame goes to your Mac with each request. The bridge keeps it, and passes it to the bot, only when you say \"look\", \"photo\" or \"image\". With Use Glasses Camera off, glasses mode uses only their microphone and speakers, so the camera stays free for your own photos and no frame is sent.")
         }
     }
 

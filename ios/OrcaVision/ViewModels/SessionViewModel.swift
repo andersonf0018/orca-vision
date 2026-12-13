@@ -29,6 +29,9 @@ class SessionViewModel: ObservableObject {
             speechManager.setVoice(config.elevenLabsVoiceId)
             speechManager.setPauseThreshold(config.speechPauseThreshold)
             config.save()
+            if oldValue.glassesCameraEnabled != config.glassesCameraEnabled, activeFrameSource == .rayBan {
+                switchFrameSource()
+            }
         }
     }
 
@@ -70,7 +73,7 @@ class SessionViewModel: ObservableObject {
         rayBanManager.$connectionStatus
             .receive(on: RunLoop.main)
             .sink { [weak self] status in
-                guard let self, self.activeFrameSource == .rayBan else { return }
+                guard let self, self.activeFrameSource == .rayBan, self.config.glassesCameraEnabled else { return }
                 self.frameSourceStatus = status
             }
             .store(in: &cancellables)
@@ -117,6 +120,14 @@ class SessionViewModel: ObservableObject {
                 self.errorMessage = nil
                 try? AudioSessionManager.shared.configureForVoiceChat()
                 self.startActiveFrameSource()
+                // With a wake word the mic can stay open from the start: nothing is acted on
+                // until "Hey Orca". Without one, listening starts only when the mic is tapped.
+                if self.config.wakeWordEnabled {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                        guard let self, self.isConnected, self.state == .idle else { return }
+                        self.startListening()
+                    }
+                }
             }
         }
 
@@ -181,6 +192,9 @@ class SessionViewModel: ObservableObject {
                 cameraManager.configure(frameInterval: config.videoFrameInterval, jpegQuality: config.videoJPEGQuality)
                 try cameraManager.start()
                 frameSourceStatus = .connected
+            case .rayBan where !config.glassesCameraEnabled:
+                // Audio only: the glasses' camera is left alone.
+                frameSourceStatus = .connected
             case .rayBan:
                 rayBanManager.configure(frameInterval: config.videoFrameInterval, jpegQuality: config.videoJPEGQuality)
                 try rayBanManager.start()
@@ -216,7 +230,11 @@ class SessionViewModel: ObservableObject {
         }
     }
 
-    func startListening() {
+    func startListening() { startListening(attempt: 1) }
+
+    /// The microphone can refuse to start for a moment while the audio route is changing
+    /// (the glasses switching to their call microphone), so try a few times before giving up.
+    private func startListening(attempt: Int) {
         if speechManager.isSpeaking {
             speechManager.stopSpeaking()
         }
@@ -225,7 +243,16 @@ class SessionViewModel: ObservableObject {
             state = .listening
             errorMessage = nil
         } catch {
-            errorMessage = "Mic: \(error.localizedDescription)"
+            guard attempt < 4 else {
+                errorMessage = "Mic: \(error.localizedDescription)"
+                if state == .listening { state = .idle }
+                return
+            }
+            state = .listening
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6 * Double(attempt)) { [weak self] in
+                guard let self, self.state == .listening, !self.speechManager.isListening else { return }
+                self.startListening(attempt: attempt + 1)
+            }
         }
     }
 
@@ -236,13 +263,23 @@ class SessionViewModel: ObservableObject {
 
         speechManager.onSpeechPause = { [weak self] text in
             Task { @MainActor in
-                await self?.handleUserSpeech(text, spoken: true)
+                await self?.handleUserSpeech(text)
             }
+        }
+
+        // At each pause: is there a request for us in what was heard so far?
+        speechManager.requestIn = { [weak self] heard in
+            guard let self, self.config.wakeWordEnabled else { return heard }
+            if let request = WakeWord.request(after: self.config.wakeWord, in: heard) {
+                // Only "Hey Orca" so far: keep the mic open for the rest.
+                return request.isEmpty ? nil : request
+            }
+            return Date() <= self.awakeUntil ? heard : nil
         }
 
         // Keep listening for the wake word when recognition ends by itself.
         speechManager.onListeningEnded = { [weak self] in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 guard let self, self.isConnected, self.state == .listening, !self.speechManager.isListening else { return }
                 self.startListening()
             }
@@ -266,27 +303,8 @@ class SessionViewModel: ObservableObject {
         await handleUserSpeech(text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    private func handleUserSpeech(_ heard: String, spoken: Bool = false) async {
+    private func handleUserSpeech(_ text: String) async {
         guard !isProcessing else { return }
-
-        var text = heard
-        if spoken && config.wakeWordEnabled {
-            if let request = WakeWord.strip(config.wakeWord, from: heard) {
-                text = request
-            } else if Date() > awakeUntil {
-                // Not for us: drop it and keep listening.
-                currentTranscription = ""
-                startListening()
-                return
-            }
-            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                // Just "Hey Orca": wait for the request.
-                currentTranscription = ""
-                stayAwake()
-                startListening()
-                return
-            }
-        }
         isProcessing = true
 
         transcript.append(TranscriptMessage(role: .user, text: text))
@@ -320,7 +338,13 @@ class SessionViewModel: ObservableObject {
             guard let self, self.isProcessing, self.transcript.count == sentCount else { return }
             self.isProcessing = false
             self.errorMessage = "The bridge did not answer."
-            if self.state == .sending { self.state = .idle }
+            if self.state == .sending {
+                self.state = .idle
+                if self.config.wakeWordEnabled {
+                    self.startListening()
+                    self.errorMessage = "The bridge did not answer."
+                }
+            }
         }
     }
 

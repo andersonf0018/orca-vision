@@ -207,6 +207,8 @@ Você pode pular esta parte e usar só o celular.
 
 Coloque os óculos e diga "Ei Orca" seguido do pedido. Sua voz entra pelos microfones dos óculos e as respostas saem pelos alto-falantes deles. O iPhone precisa ficar por perto com o app aberto: os óculos são o microfone e o alto-falante, e quem escuta é o app.
 
+O app não mexe na câmera dos óculos, então você continua tirando suas fotos e vídeos. Para um bot ver o que você vê, ligue **Settings → Camera Source → Use Glasses Camera**; enquanto estiver ligado, o app transmite a câmera e os óculos não tiram foto. O "Hey Meta" pode não responder enquanto o app escuta, porque o app está usando o microfone dos óculos.
+
 No Modo Desenvolvedor os óculos aceitam só um app de terceiros por vez. Registrar outro app remove este.
 
 Ao usar o Wearables Device Access Toolkit você concorda com os [Meta Wearables Developer Terms](https://wearables.developer.meta.com/terms) e a [Acceptable Use Policy](https://wearables.developer.meta.com/acceptable-use-policy).

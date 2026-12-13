@@ -223,6 +223,8 @@ You can skip this part and use the phone alone.
 
 Put the glasses on and say "Hey Orca" followed by your request. Your voice goes through the glasses' microphones and the answers come through their speakers. The iPhone has to stay nearby with the app open: the glasses are the microphone and speaker, and the app does the listening.
 
+The app leaves the glasses' camera alone, so you can keep taking your own photos and videos. To let a bot see what you see, turn on **Settings → Camera Source → Use Glasses Camera**; while it is on, the app streams the camera and the glasses cannot take photos. "Hey Meta" may not answer while the app is listening, because the app is using the glasses' microphone.
+
 In Developer Mode the glasses accept only one third-party app at a time. Registering another app unregisters this one.
 
 By using the Wearables Device Access Toolkit you agree to the [Meta Wearables Developer Terms](https://wearables.developer.meta.com/terms) and [Acceptable Use Policy](https://wearables.developer.meta.com/acceptable-use-policy).
